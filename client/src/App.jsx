@@ -27,6 +27,7 @@ import {
   Calculator,
   Heart,
   History,
+  SlidersHorizontal,
   Settings as SettingsIcon,
   Sun,
   Moon,
@@ -46,8 +47,8 @@ function App() {
     user,
     loading,
     logout,
-    refreshUser,
     resendVerificationEmail,
+    verificationResendSeconds,
   } = useAuth();
 
   const [activePage, setActivePage] = useState('Dashboard');
@@ -71,6 +72,7 @@ function App() {
   ).length;
   const notificationMenuRef = useRef(null);
   const profileMenuRef = useRef(null);
+  const sidebarAccountRef = useRef(null);
   // Fetch notifications from the backend
 const loadNotifications = async () => {
   try {
@@ -319,7 +321,6 @@ const handleMarkAllAsRead = async () => {
     () => localStorage.getItem('duewise-theme') || 'light'
   );
   const [sendingVerification, setSendingVerification] = useState(false);
-  const [checkingVerification, setCheckingVerification] = useState(false);
   const [verificationMessage, setVerificationMessage] = useState("");
   const [verificationError, setVerificationError] = useState("");
 
@@ -403,7 +404,8 @@ useEffect(() => {
       notificationMenuRef.current?.contains(event.target);
 
     const clickedInsideProfile =
-      profileMenuRef.current?.contains(event.target);
+      profileMenuRef.current?.contains(event.target) ||
+      sidebarAccountRef.current?.contains(event.target);
 
     if (!clickedInsideNotification) {
       setNotificationMenuOpen(false);
@@ -461,20 +463,6 @@ useEffect(() => {
     }
   };
 
-  const handleCheckVerification = async () => {
-    try {
-      setCheckingVerification(true);
-      setVerificationError("");
-      setVerificationMessage("");
-
-      await refreshUser();
-    } catch (error) {
-      setVerificationError(error.message || "Unable to check verification status.");
-    } finally {
-      setCheckingVerification(false);
-    }
-  };
-
   if (loading || isLoadingVisible) {
     return (
       <LoadingScreen
@@ -523,8 +511,8 @@ return (
       </div>
 
       <p className="verification-instruction">
-        Please verify your email address before accessing
-        your DueWise account.
+        After you click the verification link, DueWise will continue
+        automatically. This page checks your status in the background.
       </p>
 
       {verificationMessage && (
@@ -543,21 +531,13 @@ return (
         <button
           className="verification-primary-button"
           onClick={handleResendVerification}
-          disabled={sendingVerification}
+          disabled={sendingVerification || verificationResendSeconds > 0}
         >
           {sendingVerification
             ? "Sending..."
+            : verificationResendSeconds > 0
+            ? `Resend available in ${verificationResendSeconds}s`
             : "Resend Verification Email"}
-        </button>
-
-        <button
-          className="verification-secondary-button"
-          onClick={handleCheckVerification}
-          disabled={checkingVerification}
-        >
-          {checkingVerification
-            ? "Checking..."
-            : "I've Verified My Email"}
         </button>
 
         <button
@@ -586,6 +566,7 @@ return (
     { name: 'Transactions', icon: History },
     { name: 'Projection', icon: ChartNoAxesCombined },
     { name: 'Purchase Simulator', icon: Calculator },
+    { name: 'Financial Preferences', icon: SlidersHorizontal },
   ];
 
   const renderPage = () => {
@@ -634,6 +615,8 @@ return (
         );
       case 'Settings':
         return <Settings />;
+      case 'Financial Preferences':
+        return <Settings financialOnly />;
       default:
         return <p>Page under development.</p>;
     }
@@ -735,7 +718,18 @@ const NotificationIcon = notificationVisual.icon;
           ))}
         </nav>
 
-        <div className="sidebar-bottom">
+        <button
+          type="button"
+          className="sidebar-bottom"
+          ref={sidebarAccountRef}
+          onClick={() => {
+            setProfileMenuOpen((previous) => !previous);
+            setNotificationMenuOpen(false);
+          }}
+          aria-label="Open account menu"
+          aria-haspopup="true"
+          aria-expanded={profileMenuOpen}
+        >
           <div className="profile-avatar">
             {profileImage ? (
               <img src={profileImage} alt="Profile" />
@@ -748,7 +742,7 @@ const NotificationIcon = notificationVisual.icon;
             <strong>{user.displayName || 'My Account'}</strong>
             <span>{user.email}</span>
           </div>
-        </div>
+        </button>
       </aside>
 
       <main className="main-content">

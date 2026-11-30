@@ -1,4 +1,3 @@
-
 import { useEffect, useState } from 'react';
 import DatePicker from 'react-datepicker';
 import apiRequest from '../services/api';
@@ -53,13 +52,13 @@ function Allowances() {
   }
 
   if (!form.dateReceived) {
-    errors.date = 'Please select the date received.';
+    errors.dateReceived = 'Please select the date received.';
   } else if (
     Number.isNaN(
       new Date(`${form.dateReceived}T00:00:00`).getTime()
     )
   ) {
-    errors.date = 'Please select a valid date.';
+    errors.dateReceived = 'Please select a valid date.';
   }
 
   setFieldErrors(errors);
@@ -134,6 +133,10 @@ const loadAllowances = async () => {
 
   const handleDateReceivedChange = (date) => {
     setShowNoChangesError(false);
+      setFieldErrors((previous) => ({
+        ...previous,
+        dateReceived: '',
+      }));
 
     if (!date) {
       setForm((previous) => ({
@@ -431,11 +434,11 @@ const filteredAllowances = allowances.filter((item) => {
                   className="duewise-datepicker"
                   calendarClassName="duewise-calendar"
                   showPopperArrow={false}
-                  ariaInvalid={Boolean(fieldErrors.date)}
+                  aria-invalid={Boolean(fieldErrors.dateReceived)}
                   required
                 />
-                {fieldErrors.date && (
-                  <span className="field-error">{fieldErrors.date}</span>
+                {fieldErrors.dateReceived && (
+                  <span className="field-error">{fieldErrors.dateReceived}</span>
                 )}
               </label>
 

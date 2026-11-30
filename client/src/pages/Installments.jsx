@@ -1,6 +1,5 @@
-
 import { useEffect, useState } from 'react';
-import { Wallet } from 'lucide-react';
+import { Wallet, X } from 'lucide-react';
 import DatePicker from 'react-datepicker';
 import apiRequest from '../services/api';
 import CustomDropdown from '../components/CustomDropdown';
@@ -216,7 +215,7 @@ const handleDueDateChange = (date) => {
     shouldValidate('totalAmount') &&
     (!Number.isFinite(totalAmount) || totalAmount <= 0)
   ) {
-    errors.totalAmount = 'Amount must be greater than Γé▒0.';
+    errors.totalAmount = 'Amount must be greater than ₱0.';
   }
 
   const totalPayments = Number(form.totalPayments);
@@ -695,7 +694,7 @@ const handleRecordPayment = (item) => {
           disabled={saving}
           aria-label="Close modal"
         >
-          ├ù
+          <X size={22} strokeWidth={2} />
         </button>
       </div>
 
@@ -755,7 +754,7 @@ const handleRecordPayment = (item) => {
               </label>
 
               <label>
-                Total Purchase Amount (Γé▒)
+                Total Purchase Amount (₱)
                 <input
                   type="number"
                   name="totalAmount"
@@ -774,7 +773,7 @@ const handleRecordPayment = (item) => {
 
               {editingId && (
                 <label>
-                  Amount Per Payment (Γé▒)
+                  Amount Per Payment (₱)
                   <input
                     type="number"
                     name="amountPerPayment"
@@ -861,7 +860,7 @@ const handleRecordPayment = (item) => {
                     aria-invalid={Boolean(fieldErrors.dueDate)}
                     required
                   />
-                  {showScheduleErrors && fieldErrors.dueDate && (
+                  {fieldErrors.dueDate && (
                     <span className="field-error">{fieldErrors.dueDate}</span>
                   )}
                 </label>
@@ -959,7 +958,7 @@ const handleRecordPayment = (item) => {
             <div className="installment-schedule-summary">
               <div>
                 <span>Purchase</span>
-                <strong>{form.description || 'ΓÇö'}</strong>
+                <strong>{form.description || '—'}</strong>
               </div>
               <div>
                 <span>Total purchase</span>
@@ -972,7 +971,7 @@ const handleRecordPayment = (item) => {
               <div>
                 <span>Schedule</span>
                 <strong>
-                  {form.totalPayments} payments ┬╖{' '}
+                  {form.totalPayments} payments ·{' '}
                   {form.paymentFrequency === 'biweekly'
                     ? 'Every two weeks'
                     : form.paymentFrequency[0].toUpperCase() +
@@ -1031,7 +1030,7 @@ const handleRecordPayment = (item) => {
               <button
                 type="button"
                 className="primary-button"
-                onClick={(event) => handleContinue(event)}
+                onClick={handleContinue}
                 disabled={saving}
               >
                 Continue
@@ -1057,10 +1056,10 @@ const handleRecordPayment = (item) => {
             </>
           )}
         </div>
-            </form>
-          </div>
-        </div>
-      )}
+      </form>
+    </div>
+  </div>
+)}
 
 
       <div className="installment-record-layout">
