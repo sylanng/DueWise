@@ -6,6 +6,7 @@ const verifyToken = require('../middleware/authMiddleware');
 
 const {
   createInstallment,
+  createInstallmentFromWishlist,
   getAllInstallments,
   getInstallmentById,
   updateInstallment,
@@ -21,6 +22,9 @@ router.get('/', getAllInstallments);
 
 // POST: Create a new installment
 router.post('/', createInstallment);
+
+// POST: Create an installment from a Wishlist item
+router.post('/from-wishlist', createInstallmentFromWishlist);
 
 // GET: Retrieve one installment
 router.get('/:id', getInstallmentById);

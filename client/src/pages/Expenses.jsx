@@ -29,6 +29,8 @@ function Expenses() {
   const [form, setForm] = useState(emptyForm);
   const [showForm, setShowForm] = useState(false);
   const [editingId, setEditingId] = useState(null);
+  const [originalForm, setOriginalForm] = useState(null);
+const [showNoChangesError, setShowNoChangesError] = useState(false);
   const [search, setSearch] = useState('');
   const [filter, setFilter] = useState('All');
 
@@ -93,18 +95,20 @@ const loadExpenses = async () => {
     .reduce((total, item) => total + Number(item.amount || 0), 0);
 
   const handleChange = (event) => {
-  const { name, value } = event.target;
+    const { name, value } = event.target;
 
-  setForm((previous) => ({
-    ...previous,
-    [name]: value,
-  }));
+    setForm((previous) => ({
+      ...previous,
+      [name]: value,
+    }));
 
-  setFieldErrors((previous) => ({
-    ...previous,
-    [name]: '',
-  }));
-};
+    setFieldErrors((previous) => ({
+      ...previous,
+      [name]: '',
+    }));
+
+    setShowNoChangesError(false);
+  };
 
   const handleExpenseDateChange = (date) => {
   if (!date) {
@@ -176,6 +180,21 @@ const handleSubmit = (event) => {
     return;
   }
 
+  if (editingId !== null && originalForm) {
+    const hasChanges =
+      form.title.trim() !== originalForm.title.trim() ||
+      form.category !== originalForm.category ||
+      Number(form.amount) !== Number(originalForm.amount) ||
+      form.date !== originalForm.date ||
+      form.description.trim() !== originalForm.description.trim();
+
+    if (!hasChanges) {
+      setShowNoChangesError(true);
+      return;
+    }
+  }
+
+  setShowNoChangesError(false);
   setError('');
   setShowConfirm(true);
 };
@@ -223,14 +242,18 @@ const handleConfirmSave = async () => {
 
   // EDIT EXPENSE
   const handleEdit = (item) => {
-    setForm({
-      title: item.title,
-      category: item.category,
-      amount: String(item.amount),
-      date: item.date,
+    const initialValues = {
+      title: item.title || '',
+      category: item.category || 'Food',
+      amount: String(item.amount ?? ''),
+      date: item.date || '',
       description: item.description || '',
-    });
+    };
 
+    setForm(initialValues);
+    setOriginalForm(initialValues);
+    setShowNoChangesError(false);
+    setFieldErrors({});
     setEditingId(item.id);
     setShowForm(true);
   };
@@ -481,6 +504,12 @@ const handleConfirmDelete = async () => {
                 />
               </label>
             </div>
+
+            {showNoChangesError && (
+              <p className="field-error" role="alert">
+                No changes detected. Please update at least one field before saving.
+              </p>
+            )}
 
             <div className="form-actions">
               <button

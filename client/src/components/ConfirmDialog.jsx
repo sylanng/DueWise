@@ -9,24 +9,26 @@ function ConfirmDialog({
   loading = false,
 }) {
   return (
-    <div className="dialog-overlay">
+    <div className="delete-confirm-overlay">
       <div
-        className="confirm-dialog"
+        className="delete-confirm-modal"
         role="alertdialog"
         aria-modal="true"
         aria-labelledby="confirm-dialog-title"
         aria-describedby="confirm-dialog-message"
       >
-        <div className="dialog-icon">?</div>
+        <div className="delete-confirm-icon">
+          <span style={{ fontSize: '28px', fontWeight: 800 }}>!</span>
+        </div>
 
-        <h3 id="confirm-dialog-title">{title}</h3>
+        <h2 id="confirm-dialog-title">{title}</h2>
 
         <p id="confirm-dialog-message">{message}</p>
 
-        <div className="dialog-actions">
+        <div className="delete-confirm-actions">
           <button
             type="button"
-            className="secondary-button"
+            className="delete-confirm-cancel"
             onClick={onCancel}
             disabled={loading}
           >
@@ -35,7 +37,9 @@ function ConfirmDialog({
 
           <button
             type="button"
-            className="primary-button"
+            className={`delete-confirm-submit ${
+              confirmText === 'Delete' ? 'danger-button' : 'system-primary-button'
+            }`}
             onClick={onConfirm}
             disabled={loading}
           >

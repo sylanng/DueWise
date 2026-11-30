@@ -75,6 +75,8 @@ function Dashboard({ user, onNavigate }) {
 
     const totalExpenses = Number(summary?.totalExpenses || 0);
 
+    const remainingAllowance = totalAllowances - totalExpenses;
+
     const remainingInstallments = Number(
     summary?.remainingBNPLBalance || 0
     );
@@ -92,6 +94,64 @@ function Dashboard({ user, onNavigate }) {
     );
 
     const reserveLimit = Number(summary?.reserveLimit || 0);
+
+
+    // Smart Repayment Alerts
+    const repaymentAlerts = (projection?.projectionTimeline || [])
+      .filter((event) => {
+        if (event.type !== 'installment' || !event.installmentId) {
+          return false;
+        }
+
+        const installment = installments.find(
+          (item) => item.id === event.installmentId
+        );
+
+        // Hide alerts for fully settled installments
+        if (
+          !installment ||
+          installment.status === 'paid' ||
+          Number(installment.paidPayments || 0) >=
+            Number(installment.totalPayments || 0)
+        ) {
+          return false;
+        }
+
+        return true;
+      })
+      .map((event) => {
+        const paymentAmount = Number(event.amount || 0);
+
+        const projectedBalanceBefore =
+          Number(event.projectedBalance || 0) + paymentAmount;
+
+        const projectedBalanceAfter =
+          Number(event.projectedBalance || 0);
+
+        const shortfall = Math.max(
+          0,
+          paymentAmount - projectedBalanceBefore
+        );
+
+        let alertLevel = 'safe';
+
+        if (shortfall > 0) {
+          alertLevel = 'critical';
+        } else if (projectedBalanceAfter < reserveLimit) {
+          alertLevel = 'warning';
+        }
+
+        return {
+          ...event,
+          paymentAmount,
+          projectedBalanceBefore,
+          projectedBalanceAfter,
+          shortfall,
+          alertLevel,
+        };
+      })
+      .filter((event) => event.alertLevel !== 'safe')
+      .sort((a, b) => a.date.localeCompare(b.date));
 
     // Dashboard monthly figures use the current calendar month in Philippines time.
     const currentMonthKey = new Intl.DateTimeFormat('en-CA', {
@@ -586,6 +646,13 @@ const calendarEvents = (() => {
               </div>
 
               <div className="balance-item">
+                <span>Remaining Allowance</span>
+                <strong className={remainingAllowance < 0 ? 'negative' : 'positive'}>
+                  {formatCurrency(remainingAllowance)}
+                </strong>
+              </div>
+
+              <div className="balance-item">
                 <span>Remaining Installments</span>
                 <strong className="negative">
                   - {formatCurrency(remainingInstallments)}
@@ -598,7 +665,7 @@ const calendarEvents = (() => {
                 </div>
             </div>
 
-            <section className="content-card category-breakdown">           
+            <section className="content-card category-breakdown">
               <h3>Spending by Category</h3>
               <p>See how your expenses are distributed.</p>
 
@@ -713,7 +780,7 @@ const calendarEvents = (() => {
               </button>
             </div>
           </div>
-          
+
 
           <div className="calendar-grid">
             {['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map(
@@ -819,9 +886,69 @@ const calendarEvents = (() => {
               )}
             </div>
           </div>
-          
+
         )}
         </section>
+        {/* Smart Repayment Alerts beside Payment Calendar */}
+        {repaymentAlerts.length > 0 && (
+          <section className="content-card repayment-alert-card dashboard-side-alerts">
+            <div className="repayment-alert-heading">
+              <div>
+                <h3>Repayment Alerts</h3>
+                <p>Repayments that may affect your budget.</p>
+              </div>
+              <span className="repayment-alert-icon">!</span>
+            </div>
+
+            <div className="repayment-alert-list">
+              {repaymentAlerts.map((alert, index) => (
+                <div
+                  className={`repayment-alert-item ${alert.alertLevel}`}
+                  key={`${alert.installmentId}-${alert.date}-${index}`}
+                >
+                  <div className="repayment-alert-details">
+                    <strong>
+                      {alert.alertLevel === 'critical'
+                        ? 'Insufficient Budget'
+                        : 'Low Remaining Budget'}
+                    </strong>
+
+                    <span>{alert.description} — {alert.provider}</span>
+
+                    <span>
+                      Due: {new Intl.DateTimeFormat('en-PH', {
+                        dateStyle: 'medium',
+                        timeZone: 'Asia/Manila',
+                      }).format(new Date(`${alert.date}T12:00:00`))}
+                    </span>
+                  </div>
+
+                  <div className="repayment-alert-amounts">
+                    <strong>{formatCurrency(alert.paymentAmount)}</strong>
+
+                    <span>
+                      Projected balance before payment:
+                      {' '}
+                      {formatCurrency(alert.projectedBalanceBefore)}
+                    </span>
+
+                    {alert.alertLevel === 'critical' && (
+                      <span className="repayment-shortfall">
+                        Shortage: {formatCurrency(alert.shortfall)}
+                      </span>
+                    )}
+
+                    {alert.alertLevel === 'warning' && (
+                      <span className="repayment-warning-text">
+                        Your balance may fall below your reserve limit.
+                      </span>
+                    )}
+                  </div>
+                </div>
+              ))}
+            </div>
+          </section>
+        )}
         </div>
       </>
     )}

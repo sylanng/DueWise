@@ -441,7 +441,11 @@ function Transactions() {
         ) : selectedTransaction.recordType === 'installment_payment' ? (
             <>
             <p className="receipt-label">AMOUNT PAID</p>
-            <h3>{formatCurrency(selectedTransaction.amount)}</h3>
+            <h3>
+              {selectedTransaction.recordType === 'allowance' ? '+' : '−'}
+              {' '}
+              {formatCurrency(selectedTransaction.amount)}
+            </h3>
 
             <p className="receipt-label">PROVIDER</p>
             <strong>{selectedTransaction.provider || 'Unknown Provider'}</strong>
@@ -462,7 +466,11 @@ function Transactions() {
                 ? 'AMOUNT RECEIVED'
                 : 'AMOUNT SPENT'}
             </p>
-            <h3>{formatCurrency(selectedTransaction.amount)}</h3>
+            <h3>
+              {selectedTransaction.recordType === 'allowance' ? '+' : '−'}
+              {' '}
+              {formatCurrency(selectedTransaction.amount)}
+            </h3>
 
             <p className="receipt-label">CATEGORY</p>
             <strong>{selectedTransaction.category}</strong>

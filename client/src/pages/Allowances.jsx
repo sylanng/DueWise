@@ -19,6 +19,8 @@ function Allowances() {
   const [form, setForm] = useState(emptyForm);
   const [showForm, setShowForm] = useState(false);
   const [editingId, setEditingId] = useState(null);
+  const [originalForm, setOriginalForm] = useState(null);
+  const [showNoChangesError, setShowNoChangesError] = useState(false);
   const [search, setSearch] = useState('');
   const [sourceFilter, setSourceFilter] = useState('All');
   const [selectedAllowanceId, setSelectedAllowanceId] = useState(null);
@@ -50,7 +52,7 @@ function Allowances() {
     errors.amount = 'Amount must be greater than ₱0.';
   }
 
-  if (!form.dateReceived) {
+    if (!form.dateReceived) {
     errors.dateReceived = 'Please select the date received.';
   } else if (
     Number.isNaN(new Date(`${form.dateReceived}T00:00:00`).getTime())
@@ -69,7 +71,7 @@ function Allowances() {
     }).format(Number(amount) || 0);
 
   // LOAD ALLOWANCES FROM FIRESTORE THROUGH THE BACKEND
-  
+
 const loadAllowances = async () => {
   try {
     setLoading(true);
@@ -124,13 +126,17 @@ const loadAllowances = async () => {
       ...previous,
       [name]: value,
     }));
+
+    setShowNoChangesError(false);
   };
 
-  const handleDateReceivedChange = (date) => {
-      setFieldErrors((previous) => ({
-        ...previous,
-        dateReceived: '',
-      }));
+    const handleDateReceivedChange = (date) => {
+    setFieldErrors((previous) => ({
+      ...previous,
+      dateReceived: '',
+    }));
+
+    setShowNoChangesError(false);
 
     if (!date) {
       setForm((previous) => ({
@@ -151,17 +157,31 @@ const loadAllowances = async () => {
   };
 
   // ADD OR UPDATE ALLOWANCE
-  
+
   // Validate the form and ask for confirmation
   const handleSubmit = (event) => {
-  event.preventDefault();
+    event.preventDefault();
 
-  if (!validateForm()) {
-    return;
-  }
+    if (!validateForm()) {
+      return;
+    }
 
-  setShowConfirm(true);
-};
+    if (editingId !== null && originalForm) {
+      const hasChanges =
+        form.source.trim() !== originalForm.source.trim() ||
+        Number(form.amount) !== Number(originalForm.amount) ||
+        form.dateReceived !== originalForm.dateReceived ||
+        form.description.trim() !== originalForm.description.trim();
+
+      if (!hasChanges) {
+        setShowNoChangesError(true);
+        return;
+      }
+    }
+
+    setShowNoChangesError(false);
+    setShowConfirm(true);
+  };
 
   // Save only after user confirms
   const handleConfirmSave = async () => {
@@ -205,13 +225,17 @@ const loadAllowances = async () => {
 
   // EDIT ALLOWANCE
   const handleEdit = (item) => {
-    setForm({
-      source: item.source,
-      amount: String(item.amount),
-      dateReceived: item.dateReceived,
+    const initialValues = {
+      source: item.source || '',
+      amount: String(item.amount ?? ''),
+      dateReceived: item.dateReceived || '',
       description: item.description || '',
-    });
+    };
 
+    setForm(initialValues);
+    setOriginalForm(initialValues);
+    setShowNoChangesError(false);
+    setFieldErrors({});
     setEditingId(item.id);
     setShowForm(true);
   };
@@ -287,7 +311,7 @@ const filteredAllowances = allowances.filter((item) => {
         </button>
       </div>
 
-      
+
 {error && (
   <div className="error-message" role="alert">
     <p>{error}</p>
@@ -331,7 +355,7 @@ const filteredAllowances = allowances.filter((item) => {
         </div>
       </div>
 
-      
+
 {showForm && (
   <div className="installment-modal-overlay">
     <div
@@ -430,6 +454,12 @@ const filteredAllowances = allowances.filter((item) => {
               </label>
             </div>
 
+            {showNoChangesError && (
+              <p className="field-error" role="alert">
+                No changes detected. Please update at least one field before saving.
+              </p>
+            )}
+
             <div className="form-actions">
               <button
                 type="button"
@@ -505,7 +535,7 @@ const filteredAllowances = allowances.filter((item) => {
                     <span className="status paid">Received</span>
                 </button>
 
-                
+
               ))
             ) : (
               <p className="empty-message">No allowance records found.</p>
@@ -565,7 +595,7 @@ const filteredAllowances = allowances.filter((item) => {
       </div>
       </>
     )}
-    
+
       {showConfirm && (
         <ConfirmDialog
           title={

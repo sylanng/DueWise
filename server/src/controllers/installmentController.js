@@ -19,6 +19,8 @@ const createInAppNotification = async ({
   message,
   installmentId,
   dueDate,
+  wishlistItemId,
+  itemName,
   paymentAmount,
   paymentDate,
   remainingAmount,
@@ -35,6 +37,8 @@ const createInAppNotification = async ({
       message,
       installmentId: installmentId || null,
       dueDate: dueDate || null,
+      wishlistItemId: wishlistItemId || null,
+      itemName: itemName || null,
 
       paymentAmount: paymentAmount ?? null,
       paymentDate: paymentDate || null,
@@ -73,12 +77,16 @@ const createInstallment = async (req, res) => {
       message: `${installment.description || installment.provider} has been added to your installments.`,
       installmentId: installment.id,
       dueDate: installment.nextDueDate || installment.dueDate,
+      wishlistItemId: installment.wishlistItemId || null,
+      itemName: installment.description || null,
     });
 
-    await sendEmail({
+    sendEmail({
       to: req.user.email,
       subject: 'New Installment Added - DueWise',
       html: newInstallmentEmail(installment),
+    }).catch((error) => {
+      console.error('New installment email failed:', error);
     });
 
     return res.status(201).json({
@@ -92,6 +100,99 @@ const createInstallment = async (req, res) => {
     return res.status(500).json({
       success: false,
       message: 'Failed to create installment.',
+    });
+  }
+};
+
+// CREATE: Add an installment from a Wishlist item
+const createInstallmentFromWishlist = async (req, res) => {
+  try {
+    const { wishlistItemId, ...installmentData } = req.body || {};
+
+    if (
+      typeof wishlistItemId !== 'string' ||
+      !wishlistItemId.trim()
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: 'Wishlist item ID is required.',
+      });
+    }
+
+    const validation = validateInstallment(installmentData);
+
+    if (!validation.valid) {
+      return res.status(400).json({
+        success: false,
+        message: 'Invalid installment information.',
+        errors: validation.errors,
+      });
+    }
+
+    const installment =
+      await installmentService.createInstallmentFromWishlist(
+        req.user.uid,
+        wishlistItemId.trim(),
+        {
+          ...installmentData,
+          nextDueDate: installmentData.dueDate,
+          status: 'unpaid',
+          paidPayments: 0,
+        }
+      );
+
+    try {
+      await createInAppNotification({
+        uid: req.user.uid,
+        type: 'installment_added',
+        title: 'New Installment Added',
+        message: `${installment.description || installment.provider} has been added to your installments.`,
+        installmentId: installment.id,
+        dueDate: installment.nextDueDate || installment.dueDate,
+      });
+    } catch (notificationError) {
+      console.error(
+        'Wishlist installment notification failed:',
+        notificationError
+      );
+    }
+
+    sendEmail({
+      to: req.user.email,
+      subject: 'New Installment Added - DueWise',
+      html: newInstallmentEmail(installment),
+    }).catch((emailError) => {
+      console.error(
+        'Wishlist installment email failed:',
+        emailError
+      );
+    });
+
+    return res.status(201).json({
+      success: true,
+      message: 'Wishlist item added to installments successfully.',
+      data: installment,
+    });
+  } catch (error) {
+    if (error.code === 'WISHLIST_NOT_FOUND') {
+      return res.status(404).json({
+        success: false,
+        message: error.message,
+      });
+    }
+
+    if (error.code === 'INSTALLMENT_ALREADY_EXISTS') {
+      return res.status(409).json({
+        success: false,
+        message: error.message,
+      });
+    }
+
+    console.error('Create Wishlist installment error:', error);
+
+    return res.status(500).json({
+      success: false,
+      message: 'Failed to create Wishlist installment.',
     });
   }
 };
@@ -214,7 +315,7 @@ if (existingPaidPayments > 0 && protectedFieldsChanged) {
   });
 }
 
-    
+
 
     // Preserve payment-related information
     const existingData = {
@@ -260,14 +361,21 @@ if (existingPaidPayments > 0 && protectedFieldsChanged) {
       message: 'Installment updated successfully.',
       data: installment,
     });
-  } catch (error) {
-    console.error('Update installment error:', error);
+    } catch (error) {
+      if (error.code === 'INSTALLMENT_LOCKED') {
+        return res.status(409).json({
+          success: false,
+          message: error.message,
+        });
+      }
 
-    return res.status(500).json({
-      success: false,
-      message: 'Failed to update installment.',
-    });
-  }
+      console.error('Update installment error:', error);
+
+      return res.status(500).json({
+        success: false,
+        message: 'Failed to update installment.',
+      });
+    }
 };
 
 // RECORD PAYMENT: Record one installment payment
@@ -293,22 +401,28 @@ const recordPayment = async (req, res) => {
     : 'payment_recorded',
 
   title: installment.status === 'paid'
-    ? 'Installment Fully Paid'
+    ? installment.wishlistItemId
+      ? 'Wish Achieved!'
+      : 'Installment Fully Paid'
     : 'Payment Recorded',
 
   message: installment.status === 'paid'
-    ? `${installment.description || installment.provider} has been fully paid.`
+    ? installment.wishlistItemId
+      ? `Congratulations! You have fully paid for ${installment.description || installment.provider}. Your wish has been achieved!`
+      : `${installment.description || installment.provider} has been fully paid.`
     : `Your payment for ${installment.description || installment.provider} has been recorded successfully.`,
 
-  installmentId: installment.id,
-  dueDate: installment.nextDueDate || installment.dueDate,
+    installmentId: installment.id,
+    dueDate: installment.nextDueDate || installment.dueDate,
+    wishlistItemId: installment.wishlistItemId || null,
+    itemName: installment.description || null,
 
-  paymentAmount: installment.paymentAmount,
-  paymentDate: installment.paymentDate,
-  remainingAmount: installment.remainingAmount,
-  paidPayments: installment.paidPayments,
-  totalPayments: installment.totalPayments,
-});
+    paymentAmount: installment.paymentAmount,
+    paymentDate: installment.paymentDate,
+    remainingAmount: installment.remainingAmount,
+    paidPayments: installment.paidPayments,
+    totalPayments: installment.totalPayments,
+ });
 
     // Send an email for every recorded payment
     const emailPromise = installment.status === 'paid'
@@ -369,7 +483,15 @@ const deleteInstallment = async (req, res) => {
       success: true,
       message: 'Installment deleted successfully.',
     });
+
   } catch (error) {
+    if (error.code === 'INSTALLMENT_LOCKED') {
+      return res.status(409).json({
+        success: false,
+        message: error.message,
+      });
+    }
+
     console.error('Delete installment error:', error);
 
     return res.status(500).json({
@@ -381,6 +503,7 @@ const deleteInstallment = async (req, res) => {
 
 module.exports = {
   createInstallment,
+  createInstallmentFromWishlist,
   getAllInstallments,
   getInstallmentById,
   updateInstallment,
