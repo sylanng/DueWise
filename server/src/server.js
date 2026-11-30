@@ -17,10 +17,11 @@ const projectionRoutes = require('./routes/projectionRoutes');
 const { startReminderScheduler } = require('./services/reminderScheduler');
 const profileRoutes = require('./routes/profileRoutes');
 const notificationRoutes = require('./routes/notificationRoutes');
+const wishlistRoutes = require('./routes/wishlistRoutes');
 
 // Middleware
 app.use(cors({
-  origin: 'http://localhost:5173',
+  origin: ['http://localhost:5173', 'http://localhost:5174'],
 }));
 
 app.use(express.json());
@@ -48,6 +49,9 @@ app.use('/api/profile', profileRoutes);
 
 // Notification API routes
 app.use('/api/notifications', notificationRoutes);
+
+// Wishlist API routes
+app.use('/api/wishlist', wishlistRoutes);
 
 // Main API route
 app.get('/', (req, res) => {

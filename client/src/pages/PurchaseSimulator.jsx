@@ -4,7 +4,7 @@ import DatePicker from 'react-datepicker';
 import apiRequest from '../services/api';
 import CustomDropdown from '../components/CustomDropdown';
 
-function PurchaseSimulator() {
+function PurchaseSimulator({ wishlistProduct }) {
   const [currentProjectedBalance, setCurrentProjectedBalance] = useState(0);
   const [reserveLimit, setReserveLimit] = useState(2000);
   const [loading, setLoading] = useState(true);
@@ -22,6 +22,20 @@ function PurchaseSimulator() {
   const [result, setResult] = useState(null);
   const [paymentFrequency, setPaymentFrequency] = useState('monthly');
   const [showResultsModal, setShowResultsModal] = useState(false);
+
+  useEffect(() => {
+    if (!wishlistProduct) return;
+
+    setForm((previous) => ({
+      ...previous,
+      purchaseName: wishlistProduct.purchaseName,
+      purchaseAmount: String(wishlistProduct.purchaseAmount),
+    }));
+
+    setFieldErrors({});
+    setResult(null);
+    setShowResultsModal(false);
+  }, [wishlistProduct]);
 
   const formatCurrency = (amount) =>
     new Intl.NumberFormat('en-PH', {
@@ -590,6 +604,31 @@ const handleSimulation = (event) => {
                 {formatCurrency(result.projectedBalanceAfterPayment)}
               </strong>
             </div>
+
+            <div>
+              <span>Lowest Projected Balance</span>
+              <strong>
+                {formatCurrency(result.lowestProjectedBalance)}
+              </strong>
+            </div>
+
+            <div>
+              <span>Minimum Reserve Limit</span>
+              <strong>
+                {formatCurrency(reserveLimit)}
+              </strong>
+            </div>
+
+            {result.lowestProjectedBalance < reserveLimit && (
+              <div className="projection-balance-negative">
+                <span>Amount Below Reserve Limit</span>
+                <strong>
+                  {formatCurrency(
+                    reserveLimit - result.lowestProjectedBalance
+                  )}
+                </strong>
+              </div>
+            )}
 
             <div
               className={

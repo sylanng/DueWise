@@ -6339,7 +6339,7 @@ td:first-child {
   border-radius: 10px;
   background: var(--primary-color, #7653d6);
   color: #fff;
-  font-weight: 600;
+  font-weight: 400;
   cursor: pointer;
   transition: opacity 0.2s ease, transform 0.2s ease;
 }
@@ -9728,6 +9728,28 @@ table tbody td {
   font-weight: 700;
 }
 
+.wishlist-achievement-message {
+  margin-top: 16px;
+  padding: 16px;
+  background: #ecfdf5;
+  border: 1px solid #a7f3d0;
+  border-radius: 12px;
+}
+
+.wishlist-achievement-message strong {
+  display: block;
+  color: #047857;
+  font-size: 15px;
+  margin-bottom: 6px;
+}
+
+.wishlist-achievement-message p {
+  color: #065f46;
+  font-size: 13px;
+  line-height: 1.5;
+  margin: 0;
+}
+
 /* Dynamic notification icon colors */
 .notification-icon-installment {
   background: #e9ddff !important;
@@ -12375,7 +12397,7 @@ body.dark-mode .projection-page .table-wrapper tbody tr:hover small,
 /* Update password button */
 
 .account-security-card .settings-security-button {
-  min-height: 51px;
+  min-height: 40px;
   padding: 0 25px;
   border: none;
   border-radius: 12px;
@@ -12385,7 +12407,7 @@ body.dark-mode .projection-page .table-wrapper tbody tr:hover small,
     #6041d1
   );
   color: #ffffff;
-  font-size: 14px;
+  font-size: 12px;
   font-weight: 700;
   box-shadow: 0 8px 20px rgba(112, 76, 221, 0.22);
   cursor: pointer;
@@ -12679,4 +12701,2232 @@ body.dark-mode .projection-page .table-wrapper tbody tr:hover small,
   .projection-page .projection-summary {
     grid-template-columns: 1fr;
   }
+}
+
+/* =========================
+   WISHLIST PAGE
+========================= */
+
+.wishlist-page {
+  padding: 24px;
+}
+
+.wishlist-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 20px;
+  margin-top: 24px;
+}
+
+.wishlist-card {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 18px;
+  padding: 22px;
+  background: var(--card-bg, #ffffff);
+  border: 1px solid var(--border-color, #e5e7eb);
+  border-radius: 16px;
+  box-shadow: 0 3px 12px rgba(0, 0, 0, 0.04);
+}
+
+.wishlist-card-details h3 {
+  margin: 2px 0 12px;
+  color: #202b45;
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1.4;
+  letter-spacing: -0.3px;
+}
+
+.wishlist-card-details p {
+  margin: 8px 0;
+  color: var(--text-secondary, #6b7280);
+  font-size: 14px;
+}
+
+.wishlist-card-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.wishlist-card-actions button {
+  flex: 1;
+  min-width: 100px;
+}
+
+@media (max-width: 600px) {
+  .wishlist-page {
+    padding: 16px;
+  }
+
+  .wishlist-card-actions {
+    flex-direction: column;
+  }
+
+  .wishlist-card-actions button {
+    width: 100%;
+  }
+}
+
+/* =========================
+   WISHLIST PRODUCT CATALOG
+========================= */
+
+.wishlist-count {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 16px;
+  border: 1px solid var(--border-color, #e5e7eb);
+  border-radius: 12px;
+  background: var(--card-bg, #ffffff);
+}
+
+.wishlist-count strong {
+  color: #7c3aed;
+}
+
+.wishlist-search {
+  margin-top: 24px;
+}
+
+.wishlist-search input {
+  width: 100%;
+  padding: 12px 14px;
+  border: 1px solid var(--border-color, #e5e7eb);
+  border-radius: 10px;
+  background: var(--card-bg, #ffffff);
+  color: var(--text-primary, #1f2937);
+  font-size: 14px;
+  box-sizing: border-box;
+}
+
+/* PRODUCT CATEGORY IMAGE CARDS */
+
+.wishlist-category-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 18px;
+  margin-top: 24px;
+}
+
+.wishlist-category-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 12px;
+  border: 1px solid var(--border-color, #e5e7eb);
+  border-radius: 14px;
+  background: var(--card-bg, #ffffff);
+  color: var(--text-primary, #1f2937);
+  cursor: pointer;
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.wishlist-category-card:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.10);
+}
+
+.wishlist-category-card img,
+.wishlist-category-image-placeholder {
+  width: 100%;
+  height: 120px;
+  border-radius: 10px;
+  object-fit: cover;
+}
+
+.wishlist-category-image-placeholder {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #f3f4f6;
+  color: #6b7280;
+  font-size: 12px;
+}
+
+.wishlist-category-card span {
+  font-size: 14px;
+  font-weight: 600;
+  text-align: center;
+  text-transform: capitalize;
+}
+
+.wishlist-selected-category {
+  margin: 18px 0;
+}
+
+.wishlist-selected-category button {
+  padding: 9px 14px;
+  border: 1px solid var(--border-color, #e5e7eb);
+  border-radius: 8px;
+  background: var(--card-bg, #ffffff);
+  color: var(--text-primary, #1f2937);
+  cursor: pointer;
+}
+
+.wishlist-selected-category h3 {
+  margin-top: 14px;
+}
+
+.wishlist-product-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 20px;
+  margin-top: 24px;
+}
+
+.wishlist-product-card {
+  overflow: hidden;
+  border: 1px solid var(--border-color, #e5e7eb);
+  border-radius: 16px;
+  background: var(--card-bg, #ffffff);
+  box-shadow: 0 3px 12px rgba(0, 0, 0, 0.04);
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.wishlist-product-card:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.08);
+}
+
+.wishlist-product-image {
+  width: 100%;
+  height: 190px;
+  object-fit: contain;
+  padding: 12px;
+  box-sizing: border-box;
+  background: #f9fafb;
+}
+
+.wishlist-product-details {
+  padding: 16px;
+}
+
+.wishlist-product-details h3 {
+  margin: 0 0 8px;
+  font-size: 16px;
+}
+
+.wishlist-product-details p {
+  margin: 0 0 14px;
+  color: var(--text-secondary, #6b7280);
+  font-size: 13px;
+  text-transform: capitalize;
+}
+
+.wishlist-product-details button {
+  width: 100%;
+}
+
+/* PRODUCT DETAILS POPUP */
+
+.wishlist-product-modal-content {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
+  gap: 24px;
+  align-items: start;
+  margin-top: 20px;
+}
+
+.wishlist-product-modal-image {
+  width: 100%;
+  max-height: 280px;
+  object-fit: contain;
+  border-radius: 12px;
+  background: #f9fafb;
+}
+
+.wishlist-product-modal-content h2 {
+  margin-top: 0;
+}
+
+.wishlist-product-modal-content p {
+  color: var(--text-secondary, #6b7280);
+  line-height: 1.6;
+}
+
+@media (max-width: 600px) {
+  .wishlist-product-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+
+  .wishlist-product-image {
+    height: 150px;
+  }
+
+  .wishlist-product-modal-content {
+    grid-template-columns: 1fr;
+  }
+
+  .wishlist-category-filter {
+    max-width: 100%;
+  }
+}
+
+
+/* PREMIUM SAVED WISHLIST PRODUCT IMAGE */
+.wishlist-saved-product-image {
+  display: block;
+  width: 100%;
+  height: 180px;
+  object-fit: contain;
+  padding: 18px;
+  background: #f8f7fc;
+  border: 1px solid #eeeaf7;
+  border-radius: 14px;
+  box-sizing: border-box;
+  transition: transform 0.25s ease;
+}
+
+.wishlist-card:hover .wishlist-saved-product-image {
+  transform: scale(1.02);
+}
+
+/* SAVED WISHLIST PRODUCT CATEGORY */
+
+.wishlist-product-category {
+  display: inline-block;
+  margin: 4px 0 8px;
+  padding: 5px 10px;
+  background: #f1edff;
+  color: #684ce0;
+  border-radius: 20px;
+  font-size: 12px;
+  font-weight: 600;
+  text-transform: capitalize;
+}
+
+/* Wishlist Status Selector */
+.wishlist-status-select {
+  width: 100%;
+  padding: 12px 16px;
+  border: 1px solid #e3d5fa;
+  border-radius: 12px;
+  background-color: #f6f1ff;
+  color: #493078;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  outline: none;
+  transition: all 0.2s ease;
+}
+
+.wishlist-status-select:hover {
+  border-color: #9b72e8;
+}
+
+.wishlist-status-select:focus {
+  border-color: #7650d9;
+  box-shadow: 0 0 0 3px rgba(118, 80, 217, 0.12);
+}
+
+
+/* WISHLIST INSTALLMENT CONFIRMATION DETAILS */
+.wishlist-installment-confirm-details {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 22px;
+  margin: 16px 0 24px;
+  background: #faf8ff;
+  border: 1px solid #e6dcff;
+  border-radius: 14px;
+}
+
+.wishlist-installment-confirm-details > h3 {
+  margin: 0 0 4px;
+  padding-bottom: 14px;
+  color: #252044;
+  font-size: 20px;
+  border-bottom: 1px solid #e6dcff;
+}
+
+.wishlist-installment-confirm-details > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+}
+
+.wishlist-installment-confirm-details span {
+  color: #77718b;
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.wishlist-installment-confirm-details strong {
+  color: #30245c;
+  font-size: 14px;
+  font-weight: 700;
+  text-align: right;
+}
+
+.wishlist-installment-confirm-details > p {
+  margin: 0;
+  color: #77718b;
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+/* FIX WISHLIST INSTALLMENT CONFIRMATION ALIGNMENT */
+.installment-modal .wishlist-installment-confirm-details {
+  width: 100%;
+  box-sizing: border-box;
+  text-align: left;
+}
+
+.installment-modal .wishlist-installment-confirm-details > div {
+  display: flex;
+  flex-direction: row;
+  justify-content: space-between;
+  align-items: center;
+  width: 100%;
+  gap: 20px;
+}
+
+.installment-modal .wishlist-installment-confirm-details span {
+  flex: 1;
+  text-align: left;
+}
+
+.installment-modal .wishlist-installment-confirm-details strong {
+  flex: 0 0 auto;
+  text-align: right;
+}
+
+
+/* PREMIUM WISHLIST TABS */
+.wishlist-tabs {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 20px 0 26px;
+  padding: 7px;
+  background: #ffffff;
+  border: 1px solid #e8e3f5;
+  border-radius: 14px;
+  width: fit-content;
+  max-width: 100%;
+  box-shadow: 0 3px 12px rgba(45, 30, 90, 0.05);
+}
+
+.wishlist-tabs button {
+  border: none;
+  background: transparent;
+  color: #77718d;
+  padding: 12px 22px;
+  border-radius: 10px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  white-space: nowrap;
+}
+
+.wishlist-tabs button:hover {
+  background: #f3efff;
+  color: #654de0;
+}
+
+.wishlist-tabs button.active {
+  background: #6952e8;
+  color: #ffffff;
+  box-shadow: 0 3px 9px rgba(105, 82, 232, 0.22);
+}
+
+@media (max-width: 600px) {
+  .wishlist-tabs {
+    width: 100%;
+    gap: 4px;
+    overflow-x: auto;
+  }
+
+  .wishlist-tabs button {
+    flex: 1;
+    padding: 11px 10px;
+    font-size: 12px;
+  }
+}
+
+
+/* PREMIUM WISHLIST PRODUCT INFORMATION */
+
+.wishlist-product-info {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 14px;
+}
+
+.wishlist-price {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.wishlist-price span {
+  color: #858198;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.wishlist-price strong {
+  color: #30205f;
+  font-size: 23px;
+  font-weight: 750;
+}
+
+.wishlist-badges {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.wishlist-priority-badge,
+.wishlist-status-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 7px 12px;
+  border-radius: 20px;
+  font-size: 12px;
+  font-weight: 650;
+}
+
+.priority-high {
+  background: #fff0f0;
+  color: #d34b55;
+}
+
+.priority-medium {
+  background: #fff6e7;
+  color: #a87520;
+}
+
+.priority-low {
+  background: #edf5ff;
+  color: #4778b8;
+}
+
+.wishlist-status-badge.planning {
+  background: #f0edff;
+  color: #6952d8;
+}
+
+.wishlist-status-badge.achieved {
+  background: #e9f8ef;
+  color: #27834b;
+}
+
+.wishlist-target-date {
+  color: #77718d;
+  font-size: 13px;
+  margin: 0;
+}
+
+
+/* PREMIUM WISHLIST ACTION BUTTONS */
+
+.wishlist-card-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.wishlist-card-actions button {
+  min-height: 46px;
+  border-radius: 11px;
+  font-weight: 650;
+  transition: all 0.2s ease;
+}
+
+/* Simulate Purchase */
+.wishlist-card-actions .wishlist-simulate-button {
+  background: #eeeaff;
+  color: #6550ce;
+  border: 1px solid #ded6ff;
+}
+
+.wishlist-card-actions .wishlist-simulate-button:hover {
+  background: #e2dcff;
+  transform: translateY(-2px);
+}
+
+/* Add to Installments */
+.wishlist-card-actions .wishlist-installment-button {
+  background: linear-gradient(135deg, #7560ed, #6049d7);
+  color: #ffffff;
+  border: none;
+  box-shadow: 0 4px 10px rgba(101, 80, 216, 0.16);
+}
+
+.wishlist-card-actions .wishlist-installment-button:hover:not(:disabled) {
+  transform: translateY(-2px);
+  box-shadow: 0 7px 15px rgba(101, 80, 216, 0.24);
+}
+
+/* Wishlist History */
+.wishlist-card-actions .wishlist-history-button {
+  background: #6550df;
+  color: #ffffff;
+  border: none;
+}
+
+/* Delete */
+.wishlist-card-actions .wishlist-delete-button {
+  background: #fff0f0;
+  color: #d74750;
+  border: 1px solid #ffd5d5;
+}
+
+.wishlist-card-actions .wishlist-delete-button:hover {
+  background: #ffe1e1;
+  color: #bd303b;
+}
+
+/* Disabled buttons */
+.wishlist-card-actions button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+  transform: none;
+}
+
+@media (max-width: 600px) {
+  .wishlist-card-actions {
+    flex-direction: column;
+  }
+
+  .wishlist-card-actions button {
+    width: 100%;
+  }
+}
+
+/* =================================
+   DUEWISE PREMIUM PRODUCT EXPERIENCE
+================================= */
+
+/* CATEGORY GRID */
+.wishlist-category-grid {
+  grid-template-columns: repeat(auto-fill, minmax(165px, 1fr));
+  gap: 22px;
+  margin-top: 28px;
+}
+
+/* CATEGORY CARDS */
+.wishlist-category-card {
+  position: relative;
+  overflow: hidden;
+  gap: 14px;
+  padding: 14px;
+  border: 1px solid #eee9fa;
+  border-radius: 20px;
+  background: linear-gradient(145deg, #ffffff, #faf8ff);
+  box-shadow: 0 5px 18px rgba(75, 55, 130, 0.05);
+  transition: all 0.25s ease;
+}
+
+.wishlist-category-card:hover {
+  transform: translateY(-6px);
+  border-color: #d9ceff;
+  box-shadow: 0 12px 28px rgba(105, 82, 232, 0.13);
+}
+
+.wishlist-category-card img {
+  height: 145px;
+  padding: 12px;
+  box-sizing: border-box;
+  object-fit: contain;
+  border-radius: 14px;
+  background: #f8f6ff;
+}
+
+.wishlist-category-card span {
+  font-size: 14px;
+  font-weight: 700;
+  color: #302454;
+  padding-bottom: 4px;
+}
+
+/* PRODUCT GRID */
+.wishlist-product-grid {
+  gap: 24px;
+  margin-top: 28px;
+}
+
+/* PRODUCT CARDS */
+.wishlist-product-card {
+  border: 1px solid #eeeaf7;
+  border-radius: 20px;
+  background: #ffffff;
+  box-shadow: 0 5px 20px rgba(45, 30, 90, 0.045);
+  transition: all 0.25s ease;
+}
+
+.wishlist-product-card:hover {
+  transform: translateY(-5px);
+  border-color: #ded5ff;
+  box-shadow: 0 12px 28px rgba(90, 65, 160, 0.11);
+}
+
+.wishlist-product-image {
+  height: 210px;
+  padding: 20px;
+  background: linear-gradient(145deg, #faf9ff, #f4f1ff);
+}
+
+.wishlist-product-details {
+  padding: 20px;
+}
+
+.wishlist-product-details h3 {
+  color: #302454;
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.5;
+}
+
+.wishlist-product-details p {
+  margin-bottom: 12px;
+}
+
+.wishlist-product-price {
+  color: #6952e8 !important;
+  font-size: 17px !important;
+  font-weight: 750;
+}
+
+/* VIEW DETAILS BUTTON */
+.wishlist-product-details button {
+  min-height: 48px;
+  border-radius: 12px;
+  font-size: 14px;
+  font-weight: 700;
+  box-shadow: 0 5px 12px rgba(105, 82, 232, 0.17);
+  transition: all 0.2s ease;
+}
+
+.wishlist-product-details button:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 18px rgba(105, 82, 232, 0.25);
+}
+
+/* SEARCH BAR */
+.wishlist-search {
+  margin-top: 28px;
+}
+
+.wishlist-search input {
+  min-height: 52px;
+  padding: 14px 18px;
+  border: 1px solid #e9e3f6;
+  border-radius: 14px;
+  box-shadow: 0 4px 14px rgba(45, 30, 90, 0.035);
+  transition: all 0.2s ease;
+}
+
+.wishlist-search input:focus {
+  outline: none;
+  border-color: #9883f0;
+  box-shadow: 0 0 0 4px rgba(105, 82, 232, 0.10);
+}
+
+/* BACK TO CATEGORIES */
+.wishlist-selected-category button {
+  border-color: #e8e0fa;
+  border-radius: 10px;
+  color: #6952e8;
+  font-weight: 650;
+  transition: all 0.2s ease;
+}
+
+.wishlist-selected-category button:hover {
+  background: #f3efff;
+}
+
+.wishlist-selected-category h3 {
+  color: #302454;
+  font-size: 23px;
+  font-weight: 750;
+}
+
+/* =========================================
+   DUEWISE — LUXURY CATEGORY EXPERIENCE
+========================================= */
+
+.wishlist-category-grid {
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  gap: 22px;
+  margin-top: 30px;
+}
+
+.wishlist-category-card {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 14px;
+  padding: 13px;
+  min-height: 235px;
+  border: 1px solid #eee9fa;
+  border-radius: 22px;
+  background: #ffffff;
+  box-shadow: 0 6px 22px rgba(56, 39, 105, 0.045);
+  transition: all 0.3s ease;
+}
+
+.wishlist-category-card:hover {
+  transform: translateY(-7px);
+  border-color: #d8ccff;
+  box-shadow: 0 15px 32px rgba(105, 82, 232, 0.13);
+}
+
+.wishlist-category-card img,
+.wishlist-category-image-placeholder {
+  width: 100%;
+  height: 165px;
+  padding: 18px;
+  box-sizing: border-box;
+  border-radius: 15px;
+  object-fit: contain;
+  background:
+    radial-gradient(circle at 50% 45%, #ffffff 0%, #f5f1ff 75%);
+  transition: transform 0.35s ease;
+}
+
+.wishlist-category-card:hover img {
+  transform: scale(1.07);
+}
+
+.wishlist-category-image-placeholder {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #988bbd;
+  font-size: 12px;
+}
+
+.wishlist-category-card span {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 2px 5px 5px;
+  color: #302454;
+  font-size: 15px;
+  font-weight: 700;
+  text-align: left;
+}
+
+.wishlist-category-card span::after {
+  content: "↗";
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 27px;
+  height: 27px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: #f1edff;
+  color: #6952e8;
+  font-size: 15px;
+  transition: all 0.25s ease;
+}
+
+.wishlist-category-card:hover span::after {
+  background: #6952e8;
+  color: #ffffff;
+  transform: translate(2px, -2px);
+}
+
+/* MOBILE CATEGORY LAYOUT */
+@media (max-width: 600px) {
+  .wishlist-category-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 13px;
+  }
+
+  .wishlist-category-card {
+    min-height: 190px;
+    padding: 10px;
+    border-radius: 17px;
+  }
+
+  .wishlist-category-card img,
+  .wishlist-category-image-placeholder {
+    height: 125px;
+    padding: 12px;
+  }
+
+  .wishlist-category-card span {
+    font-size: 13px;
+  }
+}
+
+
+/* ==========================================
+   DUEWISE — DARK MODE VISUAL OVERRIDE
+   Keeps light mode unchanged
+========================================== */
+
+.app-container[data-theme="dark"] {
+  --dw-background: #0B1220;
+  --dw-surface: #17243A;
+  --dw-border: #34445F;
+  --dw-text: #F1F5FC;
+  --dw-muted: #B5C1D4;
+}
+
+/* Settings and general content panels */
+.app-container[data-theme="dark"] .form-card,
+.app-container[data-theme="dark"] .content-card,
+.app-container[data-theme="dark"] .summary-card,
+.app-container[data-theme="dark"] .module-stat,
+.app-container[data-theme="dark"] .settings-section,
+.app-container[data-theme="dark"] .settings-card {
+  background: #17243A !important;
+  border-color: #34445F !important;
+  color: #F1F5FC !important;
+}
+
+/* Wishlist and Discover product cards */
+.app-container[data-theme="dark"] .wishlist-product-card,
+.app-container[data-theme="dark"] .wishlist-category-card,
+.app-container[data-theme="dark"] .wishlist-card,
+.app-container[data-theme="dark"] .wishlist-item-card {
+  background: #17243A !important;
+  border: 1px solid #34445F !important;
+  color: #F1F5FC !important;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.18) !important;
+}
+
+/* Product and category card text */
+.app-container[data-theme="dark"] .wishlist-product-details h3,
+.app-container[data-theme="dark"] .wishlist-category-card span,
+.app-container[data-theme="dark"] .wishlist-selected-category h3,
+.app-container[data-theme="dark"] .wishlist-card h3,
+.app-container[data-theme="dark"] .wishlist-item-card h3 {
+  color: #F1F5FC !important;
+}
+
+.app-container[data-theme="dark"] .wishlist-product-details p,
+.app-container[data-theme="dark"] .wishlist-card p,
+.app-container[data-theme="dark"] .wishlist-item-card p {
+  color: #B5C1D4 !important;
+}
+
+/* Product image areas stay softly illuminated */
+.app-container[data-theme="dark"] .wishlist-product-image,
+.app-container[data-theme="dark"] .wishlist-category-card img,
+.app-container[data-theme="dark"] .wishlist-category-image-placeholder {
+  background: #202D45 !important;
+}
+
+/* Wishlist tabs and navigation containers */
+.app-container[data-theme="dark"] .wishlist-tabs,
+.app-container[data-theme="dark"] .wishlist-tab-container,
+.app-container[data-theme="dark"] .wishlist-filter-tabs {
+  background: #17243A !important;
+  border: 1px solid #34445F !important;
+}
+
+.app-container[data-theme="dark"] .wishlist-tabs button,
+.app-container[data-theme="dark"] .wishlist-tab-container button,
+.app-container[data-theme="dark"] .wishlist-filter-tabs button {
+  color: #C2CCDC !important;
+}
+
+/* Search fields and form controls */
+.app-container[data-theme="dark"] input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
+.app-container[data-theme="dark"] select,
+.app-container[data-theme="dark"] textarea {
+  background: #101C2E !important;
+  border: 1px solid #3A4B66 !important;
+  color: #F1F5FC !important;
+  box-shadow: none !important;
+}
+
+.app-container[data-theme="dark"] input::placeholder,
+.app-container[data-theme="dark"] textarea::placeholder {
+  color: #9AAAC0 !important;
+}
+
+/* Settings labels and descriptions */
+.app-container[data-theme="dark"] label,
+.app-container[data-theme="dark"] .settings-description,
+.app-container[data-theme="dark"] .settings-section p {
+  color: #B5C1D4 !important;
+}
+
+/* Improve contrast for headings */
+.app-container[data-theme="dark"] h1,
+.app-container[data-theme="dark"] h2,
+.app-container[data-theme="dark"] h3,
+.app-container[data-theme="dark"] h4 {
+  color: #F1F5FC !important;
+}
+
+/* Reduce excessive button glow */
+.app-container[data-theme="dark"] button {
+  box-shadow: none;
+}
+
+.app-container[data-theme="dark"] button:hover {
+  box-shadow: 0 4px 14px rgba(124, 104, 245, 0.18);
+}
+
+/* Keep primary buttons visually prominent */
+.app-container[data-theme="dark"] .primary-button,
+.app-container[data-theme="dark"] .wishlist-product-details button {
+  background: #6952E8 !important;
+  color: #FFFFFF !important;
+  border-color: #6952E8 !important;
+}
+
+/* Improve borders and separators */
+.app-container[data-theme="dark"] hr,
+.app-container[data-theme="dark"] .settings-divider {
+  border-color: #34445F !important;
+}
+
+
+/* ==========================================
+   DARK MODE — TARGETED COMPONENT FIXES
+========================================== */
+
+/* PASSWORD FIELDS — remove white wrapper */
+.app-container[data-theme="dark"] .account-security-card .password-input-wrapper {
+  background: #101C2E !important;
+  border: 1px solid #3A4B66 !important;
+  box-shadow: none !important;
+}
+
+.app-container[data-theme="dark"] .account-security-card .password-input-wrapper:focus-within {
+  background: #101C2E !important;
+  border-color: #8878F5 !important;
+  box-shadow: 0 0 0 3px rgba(136, 120, 245, 0.16) !important;
+}
+
+.app-container[data-theme="dark"] .account-security-card .password-input-wrapper input {
+  background: transparent !important;
+  color: #F1F5FC !important;
+  border: none !important;
+  box-shadow: none !important;
+}
+
+.app-container[data-theme="dark"] .account-security-card .password-input-wrapper input::placeholder {
+  color: #9AAAC0 !important;
+}
+
+/* WISHLIST TABS */
+.app-container[data-theme="dark"] .wishlist-tabs {
+  background: #17243A !important;
+  border: 1px solid #34445F !important;
+  box-shadow: none !important;
+}
+
+.app-container[data-theme="dark"] .wishlist-tabs button {
+  background: transparent !important;
+  color: #C4CDE0 !important;
+  box-shadow: none !important;
+}
+
+.app-container[data-theme="dark"] .wishlist-tabs button:hover {
+  background: #263653 !important;
+  color: #FFFFFF !important;
+}
+
+.app-container[data-theme="dark"] .wishlist-tabs button.active {
+  background: #6952E8 !important;
+  color: #FFFFFF !important;
+  box-shadow: 0 3px 10px rgba(105, 82, 232, 0.22) !important;
+}
+
+/* SAVED WISHLIST CARDS */
+.app-container[data-theme="dark"] .wishlist-card {
+  background: #17243A !important;
+  border: 1px solid #34445F !important;
+  color: #F1F5FC !important;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.18) !important;
+}
+
+.app-container[data-theme="dark"] .wishlist-card-details h3 {
+  color: #F1F5FC !important;
+}
+
+.app-container[data-theme="dark"] .wishlist-card-details p {
+  color: #B5C1D4 !important;
+}
+
+/* CATEGORY BADGES */
+.app-container[data-theme="dark"] .wishlist-card .wishlist-category,
+.app-container[data-theme="dark"] .wishlist-product-details .wishlist-category {
+  color: #D6CEFF !important;
+}
+
+/* REDUCE WHITE BUTTONS IN DARK MODE */
+.app-container[data-theme="dark"] .wishlist-page button:not(.active):not(.primary-button) {
+  border-color: #3A4B66;
+}
+
+/* SETTINGS FIELD TEXT */
+.app-container[data-theme="dark"] .account-security-card label {
+  color: #D6DEEC !important;
+}
+
+
+/* ==========================================
+   DARK MODE — WISHLIST BADGES AND BUTTONS
+========================================== */
+
+/* PRIORITY BADGES */
+.app-container[data-theme="dark"] .wishlist-priority-badge.priority-high {
+  background: #482A36 !important;
+  color: #FFADB5 !important;
+}
+
+.app-container[data-theme="dark"] .wishlist-priority-badge.priority-medium {
+  background: #493A29 !important;
+  color: #FFD58A !important;
+}
+
+.app-container[data-theme="dark"] .wishlist-priority-badge.priority-low {
+  background: #243B57 !important;
+  color: #A9D1FF !important;
+}
+
+/* STATUS BADGES */
+.app-container[data-theme="dark"] .wishlist-status-badge.planning {
+  background: #352D5C !important;
+  color: #C9BDFF !important;
+}
+
+.app-container[data-theme="dark"] .wishlist-status-badge.achieved {
+  background: #1D4438 !important;
+  color: #9AE6BD !important;
+}
+
+/* CATEGORY BADGES */
+.app-container[data-theme="dark"] .wishlist-card .category-badge,
+.app-container[data-theme="dark"] .wishlist-card .wishlist-category-badge {
+  background: #293957 !important;
+  color: #C5D6F2 !important;
+  border: 1px solid #405474 !important;
+}
+
+/* SIMULATE PURCHASE BUTTON */
+.app-container[data-theme="dark"] .wishlist-card-actions .wishlist-simulate-button {
+  background: #302957 !important;
+  color: #D2C7FF !important;
+  border: 1px solid #594B91 !important;
+}
+
+/* INSTALLMENT BUTTON */
+.app-container[data-theme="dark"] .wishlist-card-actions .wishlist-installment-button {
+  background: linear-gradient(135deg, #806AF5, #6349DC) !important;
+  color: #FFFFFF !important;
+  border: 1px solid #806AF5 !important;
+}
+
+/* HISTORY BUTTON */
+.app-container[data-theme="dark"] .wishlist-card-actions .wishlist-history-button {
+  background: #5140B8 !important;
+  color: #FFFFFF !important;
+}
+
+/* DELETE BUTTON */
+.app-container[data-theme="dark"] .wishlist-card-actions .wishlist-delete-button {
+  background: #482A36 !important;
+  color: #FFADB5 !important;
+  border: 1px solid #75404B !important;
+}
+
+/* DISABLED BUTTONS */
+.app-container[data-theme="dark"] .wishlist-card-actions button:disabled {
+  opacity: 0.65 !important;
+  cursor: not-allowed;
+}
+
+
+/* FINAL FIX — PASSWORD INPUT INNER BORDER */
+.account-security-card .password-input-wrapper input {
+  all: unset !important;
+  display: block !important;
+  flex: 1 1 auto !important;
+  width: 100% !important;
+  min-width: 0 !important;
+  box-sizing: border-box !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  background: transparent !important;
+  color: #F1F5FC !important;
+  font-family: inherit !important;
+  font-size: 14px !important;
+  line-height: normal !important;
+  border: none !important;
+  outline: none !important;
+  box-shadow: none !important;
+  appearance: none !important;
+}
+
+.account-security-card .password-input-wrapper input:focus,
+.account-security-card .password-input-wrapper input:focus-visible {
+  border: none !important;
+  outline: none !important;
+  box-shadow: none !important;
+}
+
+/* Account Security - permanently remove inner input outline */
+.app-container[data-theme="dark"] .account-security-card .password-input-wrapper input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
+.app-container[data-theme="dark"] .account-security-card .password-input-wrapper input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):focus {
+  border: 0 !important;
+  outline: 0 !important;
+  box-shadow: none !important;
+  background: transparent !important;
+  appearance: none !important;
+}
+
+/* ==========================================
+   DUEWISE - WISHLIST DARK MODE COLOR FIX
+========================================== */
+
+/* Wishlist count button */
+.app-container[data-theme="dark"] .wishlist-count {
+  background: #1B2940;
+  border: 1px solid #354660;
+  color: #EDF2FA;
+}
+
+.app-container[data-theme="dark"] .wishlist-count strong {
+  color: #A99BFF;
+}
+
+/* Wishlist tabs */
+.app-container[data-theme="dark"] .wishlist-tabs {
+  background: #1B2940;
+  border-color: #354660;
+  box-shadow: none;
+}
+
+.app-container[data-theme="dark"] .wishlist-tabs button {
+  color: #C3CEE0;
+}
+
+.app-container[data-theme="dark"] .wishlist-tabs button:hover {
+  background: #293956;
+  color: #FFFFFF;
+}
+
+.app-container[data-theme="dark"] .wishlist-tabs button.active {
+  background: #6952E8;
+  color: #FFFFFF;
+}
+
+/* Priority badges */
+.app-container[data-theme="dark"] .wishlist-priority-badge.priority-high {
+  background: #512B3A;
+  color: #FFB4C0;
+}
+
+.app-container[data-theme="dark"] .wishlist-priority-badge.priority-medium {
+  background: #493A27;
+  color: #FFD18A;
+}
+
+.app-container[data-theme="dark"] .wishlist-priority-badge.priority-low {
+  background: #263F5C;
+  color: #A9D0FF;
+}
+
+/* Wishlist status badges */
+.app-container[data-theme="dark"] .wishlist-status-badge.planning {
+  background: #3B3264;
+  color: #D0C5FF;
+}
+
+.app-container[data-theme="dark"] .wishlist-status-badge.achieved {
+  background: #194638;
+  color: #9AF0C2;
+}
+
+/* Back to Categories button */
+.app-container[data-theme="dark"] .wishlist-selected-category button {
+  background: #25334B;
+  border: 1px solid #465777;
+  color: #C9BCFF;
+}
+
+.app-container[data-theme="dark"] .wishlist-selected-category button:hover {
+  background: #354566;
+  color: #FFFFFF;
+}
+
+/* Wishlist action buttons */
+.app-container[data-theme="dark"] .wishlist-card-actions .wishlist-simulate-button {
+  background: #3B3264;
+  border: 1px solid #6555A8;
+  color: #D8CEFF;
+}
+
+.app-container[data-theme="dark"] .wishlist-card-actions .wishlist-simulate-button:hover {
+  background: #4B3E7A;
+  color: #FFFFFF;
+}
+
+.app-container[data-theme="dark"] .wishlist-card-actions .wishlist-installment-button,
+.app-container[data-theme="dark"] .wishlist-card-actions .wishlist-history-button {
+  background: #6952E8;
+  color: #FFFFFF;
+  border: 1px solid #8878F5;
+}
+
+.app-container[data-theme="dark"] .wishlist-card-actions .wishlist-installment-button:hover:not(:disabled),
+.app-container[data-theme="dark"] .wishlist-card-actions .wishlist-history-button:hover {
+  background: #806CF5;
+  color: #FFFFFF;
+}
+
+.app-container[data-theme="dark"] .wishlist-card-actions .wishlist-delete-button {
+  background: #512B3A;
+  border: 1px solid #814253;
+  color: #FFB4C0;
+}
+
+.app-container[data-theme="dark"] .wishlist-card-actions .wishlist-delete-button:hover {
+  background: #693548;
+  color: #FFD4DB;
+}
+
+/* Status dropdown */
+.app-container[data-theme="dark"] .wishlist-status-select {
+  background: #101C2E;
+  border-color: #465777;
+  color: #EDF2FA;
+}
+
+/* Product category label */
+.app-container[data-theme="dark"] .wishlist-product-category {
+  background: #3B3264;
+  color: #D0C5FF;
+}
+
+/* Product category cards */
+.app-container[data-theme="dark"] .wishlist-category-card {
+  background: #1B2940;
+  border-color: #354660;
+  color: #EDF2FA;
+}
+
+.app-container[data-theme="dark"] .wishlist-category-card span {
+  color: #EDF2FA;
+}
+
+/* Product detail buttons */
+.app-container[data-theme="dark"] .wishlist-product-details button {
+  background: #6952E8;
+  color: #FFFFFF;
+  border: none;
+}
+
+.app-container[data-theme="dark"] .wishlist-product-details button:hover {
+  background: #806CF5;
+}
+
+/* Wishlist search */
+.app-container[data-theme="dark"] .wishlist-search input {
+  background: #101C2E;
+  border-color: #354660;
+  color: #EDF2FA;
+}
+
+/* CONSISTENT WISHLIST BACK BUTTONS */
+
+/* LIGHT MODE */
+.app-container:not([data-theme="dark"]) .wishlist-page button.wishlist-back-button,
+.app-container:not([data-theme="dark"]) .wishlist-page .wishlist-selected-category > button {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  width: auto !important;
+  min-width: 0 !important;
+  height: 40px !important;
+  min-height: 40px !important;
+  padding: 8px 13px !important;
+  margin: 0 !important;
+  background: #F1F5F9 !important;
+  color: #6555E8 !important;
+  border: 1px solid #E5E7EB !important;
+  border-radius: 9px !important;
+  font-size: 16px !important;
+  font-weight: 650 !important;
+  line-height: 1.2 !important;
+  box-shadow: none !important;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.app-container:not([data-theme="dark"]) .wishlist-page button.wishlist-back-button:hover,
+.app-container:not([data-theme="dark"]) .wishlist-page .wishlist-selected-category > button:hover {
+  background: #EDE9FE !important;
+  color: #5949D6 !important;
+  border-color: #D8CCFF !important;
+}
+
+/* DARK MODE */
+.app-container[data-theme="dark"] .wishlist-page button.wishlist-back-button,
+.app-container[data-theme="dark"] .wishlist-page .wishlist-selected-category > button {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  width: auto !important;
+  min-width: 0 !important;
+  height: 40px !important;
+  min-height: 40px !important;
+  padding: 8px 13px !important;
+  margin: 0 !important;
+  background: #24344F !important;
+  color: #A9C8F6 !important;
+  border: 1px solid #3B4D6B !important;
+  border-radius: 9px !important;
+  font-size: 16px !important;
+  font-weight: 650 !important;
+  line-height: 1.2 !important;
+  box-shadow: none !important;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.app-container[data-theme="dark"] .wishlist-page button.wishlist-back-button:hover,
+.app-container[data-theme="dark"] .wishlist-page .wishlist-selected-category > button:hover {
+  background: #2D405E !important;
+  color: #FFFFFF !important;
+  border-color: #465777 !important;
+}
+
+/* Make Wishlist button stand out in dark mode */
+.app-container[data-theme="dark"] .wishlist-button,
+.app-container[data-theme="dark"] .wishlist-count-button {
+  background: #6548e8 !important;
+  color: #ffffff !important;
+  border: 1px solid #8b75ff !important;
+  box-shadow: 0 0 12px rgba(124, 92, 255, 0.3) !important;
+  font-weight: 700 !important;
+}
+
+.app-container[data-theme="dark"] .wishlist-button:hover,
+.app-container[data-theme="dark"] .wishlist-count-button:hover {
+  background: #795cf5 !important;
+  color: #ffffff !important;
+}
+
+/* Dark Mode - Highlight Wishlist Count Button */
+.wishlist-page button.wishlist-count {
+  background: #6548e8 !important;
+  color: #ffffff !important;
+  border: 1px solid #927bff !important;
+  border-radius: 12px !important;
+  box-shadow: 0 0 14px rgba(124, 92, 255, 0.35) !important;
+  font-weight: 700 !important;
+}
+
+.wishlist-page button.wishlist-count span,
+.wishlist-page button.wishlist-count strong {
+  color: #ffffff !important;
+}
+
+.wishlist-page button.wishlist-count:hover {
+  background: #795cf5 !important;
+  border-color: #a493ff !important;
+}
+
+
+/* =========================================
+   WISHLIST CARDS - CONSISTENT RESPONSIVE GRID
+========================================= */
+
+.wishlist-page .wishlist-list {
+  display: grid !important;
+  grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+  gap: 20px !important;
+  align-items: stretch !important;
+  width: 100%;
+}
+
+.wishlist-page .wishlist-card {
+  display: flex !important;
+  flex-direction: column !important;
+  width: 100% !important;
+  height: 100% !important;
+  min-width: 0 !important;
+  box-sizing: border-box !important;
+}
+
+.wishlist-page .wishlist-card-details {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+}
+
+.wishlist-page .wishlist-saved-product-image {
+  width: 100% !important;
+  height: 180px !important;
+  flex-shrink: 0;
+  object-fit: contain !important;
+}
+
+.wishlist-page .wishlist-card-details h3 {
+  min-height: 2.5em;
+}
+
+.wishlist-page .wishlist-card-actions {
+  margin-top: auto !important;
+  width: 100%;
+}
+
+/* Tablet */
+@media (max-width: 1199px) {
+  .wishlist-page .wishlist-list {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+}
+
+/* Mobile */
+@media (max-width: 600px) {
+  .wishlist-page .wishlist-list {
+    grid-template-columns: 1fr !important;
+    gap: 16px !important;
+  }
+
+  .wishlist-page .wishlist-saved-product-image {
+    height: 200px !important;
+  }
+}
+
+/* WISHLIST PRIORITY CUSTOM DROPDOWN */
+.wishlist-priority-dropdown-wrapper {
+  position: relative;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.wishlist-priority-dropdown {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 14px;
+  border: 1px solid #D9DEEA;
+  border-radius: 10px;
+  background: #FFFFFF;
+  color: #374151;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: 0.2s ease;
+}
+
+.wishlist-priority-dropdown:hover {
+  border-color: #6555E8;
+}
+
+.wishlist-priority-dropdown .dropdown-arrow {
+  width: 8px;
+  height: 8px;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform: rotate(45deg);
+  margin-top: -4px;
+  flex-shrink: 0;
+  transition: transform 0.2s ease;
+}
+
+.wishlist-priority-dropdown-menu {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  width: 100%;
+  padding: 5px;
+  background: #FFFFFF;
+  border: 1px solid #E2E5EF;
+  border-radius: 10px;
+  box-shadow: 0 8px 20px rgba(20, 39, 70, 0.12);
+  z-index: 3000;
+}
+
+.wishlist-priority-option {
+  width: 100%;
+  padding: 10px;
+  border: none;
+  border-radius: 7px;
+  background: transparent;
+  color: #374151;
+  text-align: left;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.wishlist-priority-option:hover,
+.wishlist-priority-option.selected {
+  background: #F0EEFF;
+  color: #6555E8;
+}
+
+/* DARK MODE */
+.app-container[data-theme="dark"] .wishlist-priority-dropdown {
+  background: #263449;
+  border-color: #354660;
+  color: #E5ECF7;
+}
+
+.app-container[data-theme="dark"] .wishlist-priority-dropdown-menu {
+  background: #17243A;
+  border-color: #354660;
+}
+
+.app-container[data-theme="dark"] .wishlist-priority-option {
+  color: #E5ECF7;
+}
+
+.app-container[data-theme="dark"] .wishlist-priority-option:hover,
+.app-container[data-theme="dark"] .wishlist-priority-option.selected {
+  background: #303052;
+  color: #C0B7FF;
+}
+
+/* PAYMENT CONFIRMATION - SYSTEM PURPLE BUTTON */
+.payment-confirm-custom-modal .delete-confirm-submit {
+  background: #6555E8;
+  border-color: #6555E8;
+  color: #FFFFFF;
+  box-shadow: 0 4px 12px rgba(101, 85, 232, 0.22);
+}
+
+.payment-confirm-custom-modal .delete-confirm-submit:hover {
+  background: #5949D6;
+  border-color: #5949D6;
+  box-shadow: 0 7px 17px rgba(101, 85, 232, 0.3);
+}
+
+/* SYSTEM PURPLE CONFIRMATION BUTTON */
+.delete-confirm-submit.system-primary-button {
+  background: #6555E8;
+  border-color: #6555E8;
+  color: #FFFFFF;
+}
+
+.delete-confirm-submit.system-primary-button:hover {
+  background: #5949D6;
+  border-color: #5949D6;
+}
+
+/* PURCHASE SIMULATOR — ALL PAYMENT ROWS HOVER */
+.simulator-results-modal .simulator-schedule-card tbody tr:hover {
+  background: rgba(139, 92, 246, 0.12);
+  transition: background 0.2s ease;
+}
+
+/* DISCOVER PRODUCT HEART BUTTON */
+.wishlist-product-card {
+  position: relative;
+}
+
+.wishlist-heart-button {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 1px solid #eeeaf7;
+  border-radius: 50%;
+  background: #ffffff;
+  color: #6555E8;
+  cursor: pointer;
+  box-shadow: 0 3px 10px rgba(45, 30, 90, 0.12);
+  transition: transform 0.2s ease;
+}
+
+.wishlist-heart-button:hover {
+  transform: scale(1.08);
+}
+
+.wishlist-heart-button.saved {
+  color: #6555E8;
+  cursor: default;
+}
+
+.wishlist-heart-button:disabled {
+  opacity: 1;
+}
+
+.app-container[data-theme="dark"] .wishlist-heart-button {
+  background: #202D45;
+  border-color: #34445F;
+  color: #A995FF;
+}
+
+/* SIGN OUT CONFIRMATION BUTTON */
+.delete-confirm-delete {
+  border: 1px solid #C94D6B !important;
+  background: linear-gradient(135deg, #DF7189, #C94D6B) !important;
+  color: #FFFFFF !important;
+  box-shadow: 0 4px 12px rgba(201, 77, 107, 0.2);
+  border-radius: 10px;
+}
+
+.delete-confirm-delete:hover {
+  background: linear-gradient(135deg, #D85F7A, #B83F5D) !important;
+  border-color: #B83F5D !important;
+  color: #FFFFFF !important;
+}
+
+
+/* =================================
+   DUEWISE — SMART REPAYMENT ALERTS
+================================= */
+
+.repayment-alert-card {
+  margin-bottom: 20px;
+  padding: 22px;
+  border: 1px solid #e8e5f7;
+  border-left: 4px solid #7055df;
+  border-radius: 18px;
+  background: linear-gradient(145deg, #ffffff 0%, #faf9ff 100%);
+  box-shadow: 0 5px 18px rgba(53, 39, 110, 0.06);
+}
+
+.repayment-alert-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.repayment-alert-heading h3 {
+  margin: 0 0 5px;
+  color: #202044;
+  font-size: 17px;
+  font-weight: 700;
+}
+
+.repayment-alert-heading p {
+  margin: 0;
+  color: #85839a;
+  font-size: 12px;
+}
+
+.repayment-alert-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  flex-shrink: 0;
+  border-radius: 11px;
+  background: #f0edff;
+  color: #7055df;
+  font-size: 18px;
+  font-weight: 800;
+}
+
+/* Scrollable repayment list */
+.repayment-alert-list {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  max-height: 310px;
+  overflow-y: auto;
+  padding: 2px 7px 2px 0;
+  scrollbar-width: thin;
+  scrollbar-color: #c9c0f1 transparent;
+}
+
+.repayment-alert-list::-webkit-scrollbar {
+  width: 5px;
+}
+
+.repayment-alert-list::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.repayment-alert-list::-webkit-scrollbar-thumb {
+  background: #c9c0f1;
+  border-radius: 10px;
+}
+
+/* Individual alert */
+.repayment-alert-item {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  padding: 13px 14px;
+  border: 1px solid #eeeaf8;
+  border-left: 3px solid #d6d0eb;
+  border-radius: 12px;
+  background: #ffffff;
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.repayment-alert-item:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(53, 39, 110, 0.07);
+}
+
+.repayment-alert-item.critical {
+  border-left-color: #e34b5b;
+  background: #fffafa;
+}
+
+.repayment-alert-item.warning {
+  border-left-color: #e6a23c;
+  background: #fffdf7;
+}
+
+.repayment-alert-details,
+.repayment-alert-amounts {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  text-align: left;
+}
+
+.repayment-alert-details strong {
+  color: #c53c4b;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.repayment-alert-item.warning .repayment-alert-details strong {
+  color: #a96c16;
+}
+
+.repayment-alert-details span,
+.repayment-alert-amounts span {
+  color: #77758c;
+  font-size: 11px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.repayment-alert-amounts > strong {
+  color: #282448;
+  font-size: 15px;
+  font-weight: 750;
+}
+
+.repayment-alert-amounts .repayment-shortfall {
+  color: #d83e50;
+  font-weight: 700;
+}
+
+.repayment-alert-amounts .repayment-warning-text {
+  color: #a96c16;
+  font-weight: 600;
+}
+
+/* Mobile layout */
+@media (max-width: 600px) {
+  .repayment-alert-card {
+    padding: 16px;
+  }
+
+  .repayment-alert-list {
+    max-height: 280px;
+  }
+
+  .repayment-alert-item {
+    padding: 12px;
+  }
+}
+
+
+/* DueWise: Balanced Payment Calendar and Alerts layout */
+
+.dashboard-insights-grid {
+  grid-template-columns: minmax(0, 1.6fr) minmax(280px, 0.8fr);
+  align-items: stretch;
+  gap: 24px;
+}
+
+/* Keep both cards aligned at the top */
+.dashboard-insights-grid > .dashboard-calendar,
+.dashboard-insights-grid > .dashboard-side-alerts {
+  margin-top: 0;
+  min-width: 0;
+}
+
+/* Alert card fills the calendar height */
+.dashboard-side-alerts {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  max-height: none;
+  overflow: hidden;
+}
+
+/* Keep heading visible while alerts scroll */
+.dashboard-side-alerts .repayment-alert-heading {
+  flex-shrink: 0;
+  align-items: flex-start;
+}
+
+.dashboard-side-alerts .repayment-alert-list {
+  flex: 1;
+  min-height: 0;
+  max-height: none;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding-right: 8px;
+}
+
+/* Tablet and mobile */
+@media (max-width: 900px) {
+  .dashboard-insights-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .dashboard-side-alerts {
+    height: auto;
+    max-height: 420px;
+  }
+
+  .dashboard-side-alerts .repayment-alert-list {
+    max-height: 320px;
+  }
+}
+
+
+/* Smart Repayment Alerts - Independent Scroll */
+
+.dashboard-side-alerts {
+  height: 675px;
+  max-height: 675px;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  box-sizing: border-box;
+}
+
+.dashboard-side-alerts .repayment-alert-heading {
+  flex-shrink: 0;
+}
+
+.dashboard-side-alerts .repayment-alert-list {
+  flex: 1 1 0;
+  height: 0;
+  min-height: 0;
+  max-height: none;
+  overflow-y: auto;
+  overflow-x: hidden;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: #b9a9ed transparent;
+  padding: 2px 8px 2px 0;
+}
+
+.dashboard-side-alerts .repayment-alert-list::-webkit-scrollbar {
+  width: 5px;
+}
+
+.dashboard-side-alerts .repayment-alert-list::-webkit-scrollbar-thumb {
+  background: #b9a9ed;
+  border-radius: 10px;
+}
+
+@media (max-width: 900px) {
+  .dashboard-side-alerts {
+    height: 420px;
+    max-height: 420px;
+  }
+}
+
+
+/* DueWise — Equal-height Calendar and Alert Cards */
+
+.dashboard-insights-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.6fr) minmax(280px, 0.8fr);
+  align-items: stretch;
+  gap: 24px;
+}
+
+/* Calendar column */
+.dashboard-calendar-row {
+  display: flex;
+  min-width: 0;
+  min-height: 0;
+  margin-top: 0;
+}
+
+.dashboard-calendar-row .dashboard-calendar {
+  flex: 1;
+  width: 100%;
+  height: 100%;
+  margin-top: 0;
+  box-sizing: border-box;
+}
+
+/* Alert column matches calendar height */
+.dashboard-side-alerts {
+  align-self: stretch;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  max-height: none;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  box-sizing: border-box;
+  margin-top: 0;
+}
+
+/* Only the alert list scrolls */
+.dashboard-side-alerts .repayment-alert-heading {
+  flex-shrink: 0;
+}
+
+.dashboard-side-alerts .repayment-alert-list {
+  flex: 1 1 0;
+  height: 0;
+  min-height: 0;
+  max-height: none;
+  overflow-y: auto;
+  overflow-x: hidden;
+}
+
+/* Responsive layout */
+@media (max-width: 900px) {
+  .dashboard-insights-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .dashboard-calendar-row .dashboard-calendar {
+    height: auto;
+  }
+
+  .dashboard-side-alerts {
+    height: 420px;
+  }
+
+  .dashboard-side-alerts .repayment-alert-list {
+    max-height: 320px;
+  }
+}
+
+
+/* =====================================
+   DUEWISE — CLEAN SMART ALERTS DESIGN
+===================================== */
+
+/* Main alert container matches Payment Calendar */
+.dashboard-side-alerts {
+  background: #ffffff !important;
+  border: 1px solid #e2e8f0 !important;
+  border-left: 1px solid #e2e8f0 !important;
+  border-radius: 18px;
+  box-shadow: none !important;
+}
+
+/* Remove permanent shadows from individual alerts */
+.dashboard-side-alerts .repayment-alert-item {
+  box-shadow: none !important;
+  transform: none;
+  transition: box-shadow 0.2s ease, border-color 0.2s ease;
+}
+
+/* Subtle shadow only on hover */
+.dashboard-side-alerts .repayment-alert-item:hover {
+  box-shadow: 0 5px 14px rgba(35, 30, 75, 0.08) !important;
+  transform: translateY(-1px);
+}
+
+/* Keep warning and critical backgrounds soft */
+.dashboard-side-alerts .repayment-alert-item.warning {
+  background: #fffdf7;
+}
+
+.dashboard-side-alerts .repayment-alert-item.critical {
+  background: #fffafa;
+}
+
+/* Refined purple notification icon */
+.dashboard-side-alerts .repayment-alert-icon {
+  background: #f1efff;
+  color: #7055df;
+}
+
+
+/* DueWise — Status-Based Alert Hover Effects */
+
+/* Main alert card: clean calendar-style appearance */
+.dashboard-side-alerts {
+  box-shadow: none !important;
+  border: 1px solid #e2e8f0 !important;
+  border-left: 1px solid #e2e8f0 !important;
+}
+
+/* All individual alerts: no default shadow */
+.dashboard-side-alerts .repayment-alert-item {
+  box-shadow: none !important;
+  transform: none;
+  transition: box-shadow 0.25s ease, transform 0.25s ease;
+}
+
+/* Warning — amber hover shadow */
+.dashboard-side-alerts .repayment-alert-item.warning:hover {
+  box-shadow: 0 5px 16px rgba(217, 119, 6, 0.18) !important;
+  transform: translateY(-2px);
+}
+
+/* Critical — red hover shadow */
+.dashboard-side-alerts .repayment-alert-item.critical:hover {
+  box-shadow: 0 5px 16px rgba(220, 38, 38, 0.18) !important;
+  transform: translateY(-2px);
+}
+
+
+/* =========================================
+   DUEWISE — SMART ALERT TEXT CONTRAST FIX
+========================================= */
+
+/* Keep alert cards readable in dark mode */
+.dashboard-side-alerts .repayment-alert-item {
+  color: #252344 !important;
+  background: #ffffff !important;
+}
+
+/* Alert titles */
+.dashboard-side-alerts .repayment-alert-details strong {
+  color: #a96c16 !important;
+}
+
+/* Critical alert title */
+.dashboard-side-alerts .repayment-alert-item.critical
+.repayment-alert-details strong {
+  color: #dc3545 !important;
+}
+
+/* Descriptions and due dates */
+.dashboard-side-alerts .repayment-alert-details span {
+  color: #77758c !important;
+}
+
+/* Repayment amounts */
+.dashboard-side-alerts .repayment-alert-amounts > strong {
+  color: #252344 !important;
+}
+
+/* Projected balance */
+.dashboard-side-alerts .repayment-alert-amounts span {
+  color: #77758c !important;
+}
+
+/* Warning message */
+.dashboard-side-alerts .repayment-warning-text {
+  color: #a96c16 !important;
+}
+
+/* Critical shortage */
+.dashboard-side-alerts .repayment-shortfall {
+  color: #dc3545 !important;
+}
+
+/* Preserve status-based hover shadows */
+.dashboard-side-alerts .repayment-alert-item.warning:hover {
+  box-shadow: 0 5px 16px rgba(217, 119, 6, 0.18) !important;
+}
+
+.dashboard-side-alerts .repayment-alert-item.critical:hover {
+  box-shadow: 0 5px 16px rgba(220, 38, 38, 0.18) !important;
+}
+
+
+/* =========================================
+   SMART REPAYMENT ALERTS — DARK MODE
+   ========================================= */
+
+/* Main Smart Repayment Alerts container */
+.app-container[data-theme="dark"] .repayment-alert-card {
+  background: #17243A !important;
+  border: 1px solid #34445F !important;
+  box-shadow: none !important;
+  color: #F1F5FC !important;
+}
+
+/* Individual alert cards */
+.app-container[data-theme="dark"] .repayment-alert-item {
+  background: #1B2940 !important;
+  border: 1px solid #354660 !important;
+  box-shadow: none !important;
+  transition: box-shadow 0.2s ease, border-color 0.2s ease;
+}
+
+/* Warning — amber */
+.app-container[data-theme="dark"] .repayment-alert-item.warning {
+  border-left: 3px solid #F5A623 !important;
+}
+
+.app-container[data-theme="dark"] .repayment-alert-item.warning:hover {
+  box-shadow: 0 4px 14px rgba(245, 166, 35, 0.22) !important;
+}
+
+/* Critical — red */
+.app-container[data-theme="dark"] .repayment-alert-item.critical {
+  border-left: 3px solid #F05265 !important;
+}
+
+.app-container[data-theme="dark"] .repayment-alert-item.critical:hover {
+  box-shadow: 0 4px 14px rgba(240, 82, 101, 0.24) !important;
+}
+
+/* Alert text */
+.app-container[data-theme="dark"] .repayment-alert-item strong {
+  color: #F1F5FC !important;
+}
+
+.app-container[data-theme="dark"] .repayment-alert-item span {
+  color: #B5C1D4 !important;
+}
+
+/* Warning heading and message */
+.app-container[data-theme="dark"] .repayment-alert-item.warning
+.repayment-alert-details strong,
+.app-container[data-theme="dark"] .repayment-alert-item.warning
+.repayment-warning-text {
+  color: #FFC36B !important;
+}
+
+/* Critical heading and shortfall */
+.app-container[data-theme="dark"] .repayment-alert-item.critical
+.repayment-alert-details strong,
+.app-container[data-theme="dark"] .repayment-alert-item.critical
+.repayment-shortfall {
+  color: #FF8290 !important;
+}
+
+
+/* Smart Repayment Alerts icon — Dark Mode */
+.app-container[data-theme="dark"] .repayment-alert-icon {
+  background: #352D5C !important;
+  color: #C9BDFF !important;
+  border: 1px solid #594B91 !important;
+  box-shadow: none !important;
+}
+
+/* Subtle hover effect */
+.app-container[data-theme="dark"] .repayment-alert-icon:hover {
+  background: #453875 !important;
+  color: #E4DCFF !important;
 }

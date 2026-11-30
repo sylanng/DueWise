@@ -1,4 +1,3 @@
-
 const { initializeApp, cert, getApps } = require('firebase-admin/app');
 const { getFirestore } = require('firebase-admin/firestore');
 const { getAuth } = require('firebase-admin/auth');
@@ -12,7 +11,7 @@ const firebaseApp = getApps().length
       credential: cert(serviceAccount),
     });
 
-// Connect to Firestore and Firebase Authentication
+// Connect to real Firestore and Firebase Authentication
 const db = getFirestore(firebaseApp);
 const auth = getAuth(firebaseApp);
 

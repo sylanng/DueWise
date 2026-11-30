@@ -11,6 +11,7 @@ import Expenses from './pages/Expenses';
 import Transactions from './pages/Transactions';
 import Projection from './pages/Projection';
 import PurchaseSimulator from './pages/PurchaseSimulator';
+import Wishlist from './pages/Wishlist';
 import Settings from './pages/Settings';
 import Login from './pages/Login';
 import LoadingScreen from "./components/LoadingScreen";
@@ -24,6 +25,7 @@ import {
   ReceiptText,
   ChartNoAxesCombined,
   Calculator,
+  Heart,
   History,
   SlidersHorizontal,
   Settings as SettingsIcon,
@@ -50,14 +52,21 @@ function App() {
   } = useAuth();
 
   const [activePage, setActivePage] = useState('Dashboard');
+  const [wishlistProductForSimulation, setWishlistProductForSimulation] = useState(null);
+  const [wishlistInstallmentId, setWishlistInstallmentId] = useState(null);
+  useEffect(() => {
+    if (activePage !== 'Purchase Simulator') {
+      setWishlistProductForSimulation(null);
+    }
+  }, [activePage]);
   const [isLoadingVisible, setIsLoadingVisible] = useState(true);
   const [profileMenuOpen, setProfileMenuOpen] = useState(false);
   const [notificationMenuOpen, setNotificationMenuOpen] = useState(false);
   const [notifications, setNotifications] = useState([]);
   const [selectedNotification, setSelectedNotification] = useState(null);
-const [selectedInstallment, setSelectedInstallment] = useState(null);
-const [isLoadingNotificationDetails, setIsLoadingNotificationDetails] = useState(false);
-const [notificationDetailError, setNotificationDetailError] = useState('');
+  const [selectedInstallment, setSelectedInstallment] = useState(null);
+  const [isLoadingNotificationDetails, setIsLoadingNotificationDetails] = useState(false);
+  const [notificationDetailError, setNotificationDetailError] = useState('');
   const unreadNotificationCount = notifications.filter(
     (notification) => !notification.read
   ).length;
@@ -553,6 +562,7 @@ return (
     { name: 'Installments', icon: CreditCard },
     { name: 'Allowances', icon: Wallet },
     { name: 'Expenses', icon: ReceiptText },
+    { name: 'Wishlist', icon: Heart },
     { name: 'Transactions', icon: History },
     { name: 'Projection', icon: ChartNoAxesCombined },
     { name: 'Purchase Simulator', icon: Calculator },
@@ -569,17 +579,40 @@ return (
           />
         );
       case 'Installments':
-        return <Installments />;
+        return (
+          <Installments
+            wishlistInstallmentId={wishlistInstallmentId}
+            onWishlistInstallmentOpened={() => setWishlistInstallmentId(null)}
+          />
+        );
       case 'Allowances':
         return <Allowances />;
       case 'Expenses':
         return <Expenses />;
+      case 'Wishlist':
+        return (
+          <Wishlist
+            onNavigate={setActivePage}
+            onOpenInstallment={(installmentId) => {
+              setWishlistInstallmentId(installmentId);
+              setActivePage('Installments');
+            }}
+            onSimulatePurchase={(product) => {
+              setWishlistProductForSimulation(product);
+              setActivePage('Purchase Simulator');
+            }}
+          />
+        );
       case 'Transactions':
         return <Transactions />;
       case 'Projection':
         return <Projection />;
       case 'Purchase Simulator':
-        return <PurchaseSimulator />;
+        return (
+          <PurchaseSimulator
+            wishlistProduct={wishlistProductForSimulation}
+          />
+        );
       case 'Settings':
         return <Settings />;
       case 'Financial Preferences':
@@ -630,6 +663,11 @@ const reminderBalance = Math.max(
 );
 
 const notificationVisuals = {
+    wishlist_added: {
+    icon: Heart,
+    className: 'notification-icon-wishlist',
+  },
+
   installment_added: {
     icon: Bell,
     className: 'notification-icon-installment',
@@ -956,15 +994,19 @@ const NotificationIcon = notificationVisual.icon;
 
                     <div className="notification-detail-card">
                       <span className="notification-section-label">
-                        {notificationType === 'installment_added'
-                          ? 'NEW INSTALLMENT'
-                          : notificationType === 'payment_recorded'
-                            ? 'PAYMENT DETAILS'
-                            : notificationType === 'payment_completed'
-                              ? 'PAYMENT COMPLETED'
-                              : notificationType === 'due_date_reminder'
-                                ? 'PAYMENT REMINDER'
-                                : 'INSTALLMENT INFORMATION'}
+                        {notificationType === 'wishlist_added'
+                          ? 'WISHLIST ITEM SAVED'
+                          : notificationType === 'installment_added'
+                            ? 'NEW INSTALLMENT'
+                            : notificationType === 'payment_recorded'
+                              ? 'PAYMENT DETAILS'
+                              : notificationType === 'payment_completed'
+                                ? selectedNotification.wishlistItemId
+                                  ? 'WISHLIST ACHIEVED'
+                                  : 'PAYMENT COMPLETED'
+                                : notificationType === 'due_date_reminder'
+                                  ? 'PAYMENT REMINDER'
+                                  : 'INSTALLMENT INFORMATION'}
                       </span>
 
                       {isLoadingNotificationDetails ? (
@@ -1059,12 +1101,23 @@ const NotificationIcon = notificationVisual.icon;
                               </div>
 
                               {notificationType === 'payment_completed' && (
-                                <div className="notification-detail-row">
-                                  <span>Payment Status</span>
-                                  <strong className="notification-success">
-                                    Fully Paid
-                                  </strong>
-                                </div>
+                                <>
+                                  <div className="notification-detail-row">
+                                    <span>Payment Status</span>
+                                    <strong className="notification-success">
+                                      Fully Paid
+                                    </strong>
+                                  </div>
+
+                                  {selectedNotification.wishlistItemId && (
+                                    <div className="wishlist-achievement-message">
+                                      <strong>🎉 Wish Achieved!</strong>
+                                      <p>
+                                        Congratulations! You've completed all payments for this wish.
+                                      </p>
+                                    </div>
+                                  )}
+                                </>
                               )}
                             </>
                           )}
@@ -1131,6 +1184,26 @@ const NotificationIcon = notificationVisual.icon;
                             </>
                           )}
                         </>
+                      ) : notificationType === 'wishlist_added' ? (
+                      <div className="wishlist-notification-details">
+                        <p>{selectedNotification.message}</p>
+
+                        {selectedNotification.itemName && (
+                          <div className="notification-detail-row">
+                            <span>Wishlist Item</span>
+                            <strong>{selectedNotification.itemName}</strong>
+                          </div>
+                        )}
+
+                        {selectedNotification.estimatedPrice != null && (
+                          <div className="notification-detail-row">
+                            <span>Estimated Price</span>
+                            <strong>
+                              {formatCurrency(selectedNotification.estimatedPrice)}
+                            </strong>
+                          </div>
+                        )}
+                      </div>
                       ) : (
                         <p>There are no linked installment details.</p>
                       )}
