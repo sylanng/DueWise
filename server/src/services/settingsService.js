@@ -22,15 +22,29 @@ const getSettings = async (uid) => {
   };
 };
 
+
 const saveSettings = async (uid, settingsData) => {
   const documentRef = getSettingsDocument(uid);
+  const userRef = db.collection('users').doc(uid);
 
   const settings = {
     ...settingsData,
     updatedAt: FieldValue.serverTimestamp(),
   };
 
+  // Save all settings to the preferences document.
   await documentRef.set(settings, { merge: true });
+
+  // Keep the main user profile name synchronized.
+  if (settingsData.fullName !== undefined) {
+    await userRef.set(
+      {
+        fullName: settingsData.fullName.trim(),
+        updatedAt: FieldValue.serverTimestamp(),
+      },
+      { merge: true }
+    );
+  }
 
   const updatedDocument = await documentRef.get();
 

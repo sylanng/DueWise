@@ -6,7 +6,7 @@ const { paymentReminderEmail } = require('./emailTemplates');
 const MAX_RETRY_ATTEMPTS = 3;
 
 const TIME_ZONE = 'Asia/Manila';
-const REMINDER_DAYS = [5, 1, 0];
+const REMINDER_DAYS = [5, 1, 0, -1, -2, -3, -4, -5];
 const RETRY_AFTER_MINUTES = 15;
 
 // Philippine date in YYYY-MM-DD format
@@ -95,6 +95,7 @@ const canRetryReminder = (notification) => {
 const processReminder = async ({
   uid,
   email,
+  emailEnabled,
   installment,
   dueDate,
   daysUntilDue,
@@ -128,19 +129,31 @@ const processReminder = async ({
       return true;
     }
 
-    const title =
-      daysUntilDue === 0
+    const isOverdue = daysUntilDue < 0;
+    const overdueDays = Math.abs(daysUntilDue);
+
+    const installmentName =
+      installment.provider ||
+      installment.description ||
+      'Your installment';
+
+    const title = isOverdue
+      ? 'Overdue Payment'
+      : daysUntilDue === 0
         ? 'Payment Due Today'
         : daysUntilDue === 1
           ? 'Payment Due Tomorrow'
           : 'Upcoming Payment';
 
-    const message =
-      daysUntilDue === 0
-        ? `${installment.provider || installment.description || 'Your installment'} is due today.`
+    const message = isOverdue
+      ? `${installmentName} is overdue by ${overdueDays} ${
+          overdueDays === 1 ? 'day' : 'days'
+        }. Please settle your payment.`
+      : daysUntilDue === 0
+        ? `${installmentName} is due today.`
         : daysUntilDue === 1
-          ? `${installment.provider || installment.description || 'Your installment'} is due tomorrow.`
-          : `${installment.provider || installment.description || 'Your installment'} is due in 5 days.`;
+          ? `${installmentName} is due tomorrow.`
+          : `${installmentName} is due in 5 days.`;
 
     transaction.create(notificationRef, {
       type: 'due_date_reminder',
@@ -199,15 +212,35 @@ const processReminder = async ({
     return;
   }
 
+  // Keep in-app notifications even when email is disabled.
+  if (!emailEnabled || !email) {
+    await notificationRef.update({
+      status: 'sent',
+      emailStatus: emailEnabled ? 'failed' : 'skipped',
+      emailError: emailEnabled && !email
+        ? 'User email is missing.'
+        : null,
+      updatedAt: new Date(),
+    });
+
+    console.log(
+      `In-app reminder created: ${installment.id}`
+    );
+
+    return;
+  }
+
   try {
   const result = await sendEmail({
     to: email,
     subject:
-      daysUntilDue === 0
-        ? 'Payment Due Today - DueWise'
-        : daysUntilDue === 1
-          ? 'Payment Due Tomorrow - DueWise'
-          : 'Payment Due in 5 Days - DueWise',
+      daysUntilDue < 0
+        ? 'Overdue Payment - DueWise'
+        : daysUntilDue === 0
+          ? 'Payment Due Today - DueWise'
+          : daysUntilDue === 1
+            ? 'Payment Due Tomorrow - DueWise'
+            : 'Payment Due in 5 Days - DueWise',
     html: paymentReminderEmail(latestData, daysUntilDue),
   });
 
@@ -235,10 +268,6 @@ const processReminder = async ({
     error.message
   );
 }
-
-  console.log(
-    `Reminder ${result.success ? 'sent' : 'failed'}: ${installment.id}`
-  );
 };
 
 // Check all users and upcoming installments
@@ -265,11 +294,6 @@ const checkInstallmentReminders = async () => {
         totalUsersProcessed++;
 
         try {
-          if (!email) {
-            console.warn(`Skipping user ${uid}: email missing.`);
-            continue;
-          }
-
           const userRef = db.collection('users').doc(uid);
 
           const settingsDocument = await userRef
@@ -287,13 +311,12 @@ const checkInstallmentReminders = async () => {
             dueDateReminders: settings.dueDateReminders,
           });
 
-          if (
-            settings.emailNotifications !== true ||
-            settings.dueDateReminders !== true
-          ) {
-            console.log(`Skipping user ${uid}: reminder settings disabled.`);
+          if (settings.dueDateReminders !== true) {
+            console.log(`Skipping user ${uid}: due-date reminders disabled.`);
             continue;
           }
+
+          const emailEnabled = settings.emailNotifications === true;
 
           const installmentsSnapshot = await userRef
             .collection('installments')
@@ -334,13 +357,17 @@ const checkInstallmentReminders = async () => {
               status: installment.status,
             });
 
-            if (!REMINDER_DAYS.includes(daysUntilDue)) {
+            if (
+              daysUntilDue === null ||
+              (daysUntilDue > 0 && !REMINDER_DAYS.includes(daysUntilDue))
+            ) {
               continue;
             }
 
             await processReminder({
               uid,
               email,
+              emailEnabled,
               installment,
               dueDate,
               daysUntilDue,
@@ -387,18 +414,14 @@ const testSingleInstallmentReminder = async (uid, installmentId) => {
 
   const settings = settingsDoc.exists ? settingsDoc.data() : {};
 
-  if (
-    settings.emailNotifications !== true ||
-    settings.dueDateReminders !== true
-  ) {
-    throw new Error('Email or due-date reminders are disabled.');
+  if (settings.dueDateReminders !== true) {
+    throw new Error('Due-date reminders are disabled.');
   }
+
+  const emailEnabled = settings.emailNotifications === true;
 
   const userRecord = await getAuth().getUser(uid);
-
-  if (!userRecord.email) {
-    throw new Error('User email is missing.');
-  }
+  const email = userRecord.email || null;
 
   const installmentDoc = await userRef
     .collection('installments')
@@ -426,13 +449,19 @@ const testSingleInstallmentReminder = async (uid, installmentId) => {
     throw new Error('Installment is already paid or invalid.');
   }
 
-  if (!REMINDER_DAYS.includes(daysUntilDue)) {
-    throw new Error(`Not an eligible reminder date: ${daysUntilDue} days.`);
+  if (
+    daysUntilDue === null ||
+    (daysUntilDue > 0 && !REMINDER_DAYS.includes(daysUntilDue))
+  ) {
+    throw new Error(
+      `Not an eligible reminder date: ${daysUntilDue} days.`
+    );
   }
 
   await processReminder({
     uid,
-    email: userRecord.email,
+    email,
+    emailEnabled,
     installment,
     dueDate,
     daysUntilDue,

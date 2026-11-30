@@ -104,6 +104,9 @@ const newAllowanceEmail = (allowance) =>
 
   // Payment reminder email templates
   const paymentReminderEmail = (installment, daysUntilDue) => {
+    const isOverdue = daysUntilDue < 0;
+    const overdueDays = Math.abs(daysUntilDue);
+
     const reminderMessages = {
       5: 'Your installment payment is due in 5 days. Prepare your budget ahead of time.',
       1: 'Your installment payment is due tomorrow. Make sure you have enough funds ready.',
@@ -116,17 +119,29 @@ const newAllowanceEmail = (allowance) =>
       0: 'Payment Due Today',
     };
 
-    const title = titles[daysUntilDue];
+    const title = isOverdue
+      ? `Payment Overdue by ${overdueDays} ${overdueDays === 1 ? 'Day' : 'Days'}`
+      : titles[daysUntilDue];
 
-    if (!title) {
+    const message = isOverdue
+      ? `Your installment payment is overdue by ${overdueDays} ${overdueDays === 1 ? 'day' : 'days'}. Please settle your outstanding payment as soon as possible.`
+      : reminderMessages[daysUntilDue];
+
+    if (!title || !message) {
       throw new Error('Unsupported payment reminder schedule.');
     }
 
+    const formatCurrency = (amount) =>
+      Number(amount || 0).toLocaleString('en-PH', {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2,
+      });
+
     return emailLayout(title, `
-      <p>${reminderMessages[daysUntilDue]}</p>
-      <p><strong>Provider:</strong> ${escapeHtml(installment.provider)}</p>
+      <p>${message}</p>
+      <p><strong>Provider:</strong> ${escapeHtml(installment.provider || 'Not provided')}</p>
       <p><strong>Description:</strong> ${escapeHtml(installment.description || 'Not provided')}</p>
-      <p><strong>Payment Amount:</strong> ₱${Number(installment.amountPerPayment).toLocaleString('en-PH')}</p>
+      <p><strong>Payment Amount:</strong> ₱${formatCurrency(installment.amountPerPayment)}</p>
       <p><strong>Due Date:</strong> ${escapeHtml(installment.nextDueDate || installment.dueDate || 'Not set')}</p>
       <p>Please plan your payment accordingly.</p>
     `);

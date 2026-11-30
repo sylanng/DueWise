@@ -7,7 +7,7 @@ import CustomDropdown from '../components/CustomDropdown';
 
 import ConfirmDialog from '../components/ConfirmDialog';
 
-function Installments() {
+function Installments({ wishlistInstallmentId, onWishlistInstallmentOpened }) {
   const [installments, setInstallments] = useState([]);
   const [showForm, setShowForm] = useState(false);
   const [editingId, setEditingId] = useState(null);
@@ -18,12 +18,14 @@ function Installments() {
   const [error, setError] = useState('');
   const [loadError, setLoadError] = useState('');
   const [showConfirm, setShowConfirm] = useState(false);
+  const [confirmingEdit, setConfirmingEdit] = useState(false);
   const [pendingDeleteId, setPendingDeleteId] = useState(null);
   const [originalStatus, setOriginalStatus] = useState('unpaid');
   const [selectedInstallmentId, setSelectedInstallmentId] = useState(null);
   const [pendingPayment, setPendingPayment] = useState(null);
   const [recordingPayment, setRecordingPayment] = useState(false);
   const [fieldErrors, setFieldErrors] = useState({});
+  const [showNoChangesError, setShowNoChangesError] = useState(false);
 
   const selectedInstallment = installments.find(
     (item) => item.id === selectedInstallmentId
@@ -51,43 +53,82 @@ function Installments() {
     editingId !== null &&
     Number(editingInstallment?.paidPayments || 0) > 0;
 
+  const hasChanges = !editingId || !editingInstallment || (
+    form.provider.trim() !== (editingInstallment.provider || '').trim() ||
+    form.description.trim() !== (editingInstallment.description || '').trim() ||
+    Math.round(Number(form.totalAmount) * 100) !==
+      Math.round(Number(editingInstallment.totalAmount) * 100) ||
+    Math.round(Number(form.amountPerPayment) * 100) !==
+      Math.round(Number(editingInstallment.amountPerPayment) * 100) ||
+    Number(form.totalPayments) !== Number(editingInstallment.totalPayments) ||
+    form.paymentFrequency !== (editingInstallment.paymentFrequency || 'monthly') ||
+    form.dueDate !== (editingInstallment.nextDueDate || editingInstallment.dueDate || '')
+  );
+
+  const noEditChanges = Boolean(
+    editingId && editingInstallment && !hasChanges
+  );
+
   // Load installments from Firestore through the backend
-  
-const loadInstallments = async () => {
-  try {
-    setError('');
-    setLoadError('');
-    setLoading(true);
+  const loadInstallments = async () => {
+    try {
+      setError('');
+      setLoadError('');
+      setLoading(true);
 
-    const result = await apiRequest('/api/installments');
+      const result = await apiRequest('/api/installments');
 
-    window.dispatchEvent(
-      new Event('duewise:notifications-updated')
-    );
+      window.dispatchEvent(
+        new Event('duewise:notifications-updated')
+      );
 
-    const loadedInstallments = result.data || [];
+      const loadedInstallments = result.data || [];
 
-    setInstallments(loadedInstallments);
+      setInstallments(loadedInstallments);
 
-  } catch (err) {
-    const message =
-      err.message || 'Failed to load installments.';
+    } catch (err) {
+      const message =
+        err.message || 'Failed to load installments.';
 
-    setError(message);
-    setLoadError(message);
-  } finally {
-    setLoading(false);
-  }
-};
+      setError(message);
+      setLoadError(message);
+    } finally {
+      setLoading(false);
+    }
+  };
 
   useEffect(() => {
     loadInstallments();
   }, []);
 
+  useEffect(() => {
+  if (!wishlistInstallmentId || installments.length === 0) {
+    return;
+  }
+
+  const matchingInstallment = installments.find(
+    (item) => item.id === wishlistInstallmentId
+  );
+
+  if (matchingInstallment) {
+    setFilter('All');
+    setSelectedInstallmentId(matchingInstallment.id);
+  } else {
+    setError('The linked installment could not be found.');
+  }
+
+  onWishlistInstallmentOpened?.();
+  }, [
+    wishlistInstallmentId,
+    installments,
+    onWishlistInstallmentOpened,
+  ]);
+
   // Handle form input changes
-  
+
 const handleChange = (event) => {
   const { name, value } = event.target;
+  setShowNoChangesError(false);
 
   setForm((previous) => {
     const updated = {
@@ -210,7 +251,7 @@ const handleDueDateChange = (date) => {
 
 
   // Create or update an installment
-  
+
   // Show confirmation before saving
   const handleSubmit = (event) => {
     event.preventDefault();
@@ -219,11 +260,18 @@ const handleDueDateChange = (date) => {
       return;
     }
 
-    setError('');
+    if (editingId && noEditChanges) {
+      setShowNoChangesError(true);
+      return;
+    }
+
+    setShowNoChangesError(false);
+    setConfirmingEdit(Boolean(editingId));
+    setShowForm(false);
     setShowConfirm(true);
   };
 
- 
+
   // Save only after user confirms
   const handleConfirmSave = async () => {
     try {
@@ -317,6 +365,7 @@ const handleRecordPayment = (item) => {
 
   // Edit an existing installment
   const handleEdit = (item) => {
+    setShowNoChangesError(false);
     setForm({
       provider: item.provider || '',
       description: item.description || '',
@@ -359,6 +408,7 @@ const handleRecordPayment = (item) => {
 
   // Cancel form
   const handleCancel = () => {
+    setShowNoChangesError(false);
     setForm(emptyForm);
     setEditingId(null);
     setOriginalStatus('unpaid');
@@ -548,7 +598,7 @@ const handleRecordPayment = (item) => {
         </div>
       </div>
 
-      
+
 
 {showForm && (
   <div className="installment-modal-overlay">
@@ -697,7 +747,7 @@ const handleRecordPayment = (item) => {
               </label>
 
               <label>
-                Next Due Date               
+                Next Due Date
                 <DatePicker
                   selected={
                     form.dueDate
@@ -731,34 +781,40 @@ const handleRecordPayment = (item) => {
               </label>
             </div>
 
-            <div className="form-actions">
-              <button
-                type="button"
-                className="secondary-button"
-                onClick={handleCancel}
-                disabled={saving}
-              >
-                Cancel
-              </button>
+            {showNoChangesError && noEditChanges && (
+                <p className="field-error">
+                  No changes detected. Update at least one field to enable Save Changes.
+                </p>
+              )}
 
-              <button
-                type="submit"
-                className="primary-button"
-                disabled={saving}
-              >
-                {saving
-                  ? 'Saving...'
-                  : editingId
-                    ? 'Save Changes'
-                    : 'Add Installment'}
-              </button>
-            </div>
+              <div className="form-actions">
+                <button
+                  type="button"
+                  className="secondary-button"
+                  onClick={handleCancel}
+                  disabled={saving}
+                >
+                  Cancel
+                </button>
+
+                <button
+                  type="submit"
+                  className="primary-button"
+                  disabled={saving}
+                >
+                  {saving
+                    ? 'Saving...'
+                    : editingId
+                      ? 'Save Changes'
+                      : 'Add Installment'}
+                </button>
+              </div>
             </form>
           </div>
         </div>
       )}
 
-      
+
       <div className="installment-record-layout">
         {/* LEFT: INSTALLMENT RECORDS */}
         <div className="installment-record-list">
@@ -787,7 +843,7 @@ const handleRecordPayment = (item) => {
             />
           </div>
 
-          
+
 <div className="installment-record-items">
   {loading ? (
     <p>Loading installments...</p>
@@ -895,19 +951,24 @@ const handleRecordPayment = (item) => {
                   </button>
                 )}
 
-                <button
-                  className="edit-button"
-                  onClick={() => handleEdit(selectedInstallment)}
-                >
-                  Edit
-                </button>
+                {selectedInstallment.status === 'unpaid' &&
+                  Number(selectedInstallment.paidPayments || 0) === 0 && (
+                    <>
+                      <button
+                        className="edit-button"
+                        onClick={() => handleEdit(selectedInstallment)}
+                      >
+                        Edit
+                      </button>
 
-                <button
-                  className="delete-button"
-                  onClick={() => handleDelete(selectedInstallment.id)}
-                >
-                  Delete
-                </button>
+                      <button
+                        className="delete-button"
+                        onClick={() => handleDelete(selectedInstallment.id)}
+                      >
+                        Delete
+                      </button>
+                    </>
+                  )}
               </div>
             </>
           ) : (
@@ -921,29 +982,31 @@ const handleRecordPayment = (item) => {
       </>
     )}
     {pendingPayment && (
-      <div className="payment-confirm-overlay">
+      <div
+        className="delete-confirm-overlay"
+        onClick={() => !recordingPayment && setPendingPayment(null)}
+      >
         <div
-          className="payment-confirm-modal"
-          role="dialog"
+          className="delete-confirm-modal payment-confirm-custom-modal"
+          role="alertdialog"
           aria-modal="true"
           aria-labelledby="payment-confirm-title"
+          onClick={(event) => event.stopPropagation()}
         >
-          <div className="payment-confirm-icon">
+          <div className="delete-confirm-icon">
             <Wallet size={28} strokeWidth={2} />
           </div>
 
-          <h2 id="payment-confirm-title">Confirm Payment</h2>
+          <h2 id="payment-confirm-title">Confirm Payment?</h2>
 
-          <p className="payment-confirm-message">
+          <p>
             Are you sure you have paid this installment?
           </p>
 
           <div className="payment-confirm-details">
             <div>
               <span>Purchase</span>
-              <strong>
-                {pendingPayment.description || 'Installment'}
-              </strong>
+              <strong>{pendingPayment.description || 'Installment'}</strong>
             </div>
 
             <div>
@@ -967,10 +1030,10 @@ const handleRecordPayment = (item) => {
             </div>
           </div>
 
-          <div className="payment-confirm-actions">
+          <div className="delete-confirm-actions">
             <button
               type="button"
-              className="payment-confirm-cancel"
+              className="delete-confirm-cancel"
               onClick={() => setPendingPayment(null)}
               disabled={recordingPayment}
             >
@@ -979,7 +1042,7 @@ const handleRecordPayment = (item) => {
 
             <button
               type="button"
-              className="payment-confirm-submit"
+              className="delete-confirm-submit"
               onClick={handleConfirmPayment}
               disabled={recordingPayment}
             >
@@ -992,34 +1055,24 @@ const handleRecordPayment = (item) => {
     {showConfirm && (
       <ConfirmDialog
         title={
-          editingId &&
-          originalStatus !== 'paid' &&
-          form.status === 'paid'
-            ? 'Confirm Payment?'
-            : editingId
-              ? 'Save Installment Changes?'
-              : 'Add New Installment?'
+          confirmingEdit
+            ? 'Save Installment Changes?'
+            : 'Add New Installment?'
         }
         message={
-          editingId &&
-          originalStatus !== 'paid' &&
-          form.status === 'paid'
-            ? 'Are you sure you want to mark this installment as paid? This will update your payment records.'
-            : editingId
-              ? 'Are you sure you want to save the changes to this installment?'
-              : 'Please confirm that you want to add this installment to your records.'
+          confirmingEdit
+            ? 'Are you sure you want to save the changes to this installment?'
+            : 'Please confirm that you want to add this installment to your records.'
         }
-        confirmText={
-          editingId &&
-          originalStatus !== 'paid' &&
-          form.status === 'paid'
-            ? 'Confirm Payment'
-            : editingId
-              ? 'Save Changes'
-              : 'Add Installment'
-        }
+        confirmText={confirmingEdit ? 'Save Changes' : 'Add Installment'}
         onConfirm={handleConfirmSave}
-        onCancel={() => setShowConfirm(false)}
+        onCancel={() => {
+          setShowConfirm(false);
+
+          if (confirmingEdit) {
+            setShowForm(true);
+          }
+        }}
         loading={saving}
       />
     )}

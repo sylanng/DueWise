@@ -11,6 +11,7 @@ const {
   permanentlyDeleteNotification,
   deleteAllNotifications,
   restoreAllNotifications,
+  permanentlyDeleteAllNotifications,
 } = require('../controllers/notificationController');
 
 const authMiddleware = require('../middleware/authMiddleware');
@@ -41,5 +42,7 @@ router.patch('/:id/restore', restoreNotification);
 
 // Permanently delete one notification
 router.delete('/:id', permanentlyDeleteNotification);
+
+router.delete('/delete-all/:batchId', permanentlyDeleteAllNotifications);
 
 module.exports = router;
