@@ -22,25 +22,47 @@ const getToday = () => {
   }).format(new Date());
 };
 
-// Convert a date into YYYY-MM-DD
+// Convert a date into YYYY-MM-DD using Philippine time
 const getDateKey = (value) => {
   if (!value) return null;
 
+  // Preserve date-only values without timezone conversion
   if (typeof value === 'string') {
-    const match = /^(\d{4}-\d{2}-\d{2})/.exec(value);
-    return match ? match[1] : null;
+    const dateOnlyMatch = /^(\d{4}-\d{2}-\d{2})$/.exec(value);
+
+    if (dateOnlyMatch) {
+      return dateOnlyMatch[1];
+    }
+
+    // Convert timestamp strings using Philippine time
+    const parsedDate = new Date(value);
+
+    if (Number.isNaN(parsedDate.getTime())) return null;
+
+    value = parsedDate;
   }
 
-  if (value instanceof Date) {
-    if (Number.isNaN(value.getTime())) return null;
-    return value.toISOString().slice(0, 10);
-  }
-
+  // Convert Firestore Timestamp to JavaScript Date
   if (typeof value.toDate === 'function') {
-    return getDateKey(value.toDate());
+    value = value.toDate();
   }
 
-  return null;
+  if (!(value instanceof Date) || Number.isNaN(value.getTime())) {
+    return null;
+  }
+
+  const parts = new Intl.DateTimeFormat('en', {
+    timeZone: 'Asia/Manila',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).formatToParts(value);
+
+  const dateParts = Object.fromEntries(
+    parts.map(({ type, value }) => [type, value])
+  );
+
+  return `${dateParts.year}-${dateParts.month}-${dateParts.day}`;
 };
 
 // Round monetary values to two decimal places
@@ -360,10 +382,10 @@ const getFinancialProjection = async (uid) => {
         );
 
         if (index < remainingPayments - 1) {
-        nextDueDate = getNextPaymentDate(
-            scheduledDate,
+          nextDueDate = getNextPaymentDate(
+            nextDueDate,
             installment.paymentFrequency
-        );
+          );
         }
     }
   });
