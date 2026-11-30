@@ -26,6 +26,7 @@ function Installments({ wishlistInstallmentId, onWishlistInstallmentOpened }) {
   const [recordingPayment, setRecordingPayment] = useState(false);
   const [fieldErrors, setFieldErrors] = useState({});
   const [formStep, setFormStep] = useState(1);
+  const [showScheduleErrors, setShowScheduleErrors] = useState(false);
   const [showNoChangesError, setShowNoChangesError] = useState(false);
 
   const selectedInstallment = installments.find(
@@ -259,7 +260,12 @@ const handleDueDateChange = (date) => {
   return Object.keys(errors).length === 0;
 };
 
-  const handleContinue = () => {
+  const handleContinue = (event) => {
+    event?.preventDefault();
+    event?.stopPropagation();
+
+    setShowScheduleErrors(false);
+
     const purchaseFields = [
       'provider',
       'description',
@@ -269,6 +275,7 @@ const handleDueDateChange = (date) => {
     ];
 
     if (validateForm(purchaseFields)) {
+      setFieldErrors({});
       setFormStep(2);
     }
   };
@@ -283,8 +290,33 @@ const handleDueDateChange = (date) => {
       handleContinue();
       return;
     }
+    if (!editingId && formStep !== 2) {
+      return;
+    }
 
-    if (!validateForm()) {
+    setShowScheduleErrors(true);
+
+    const fieldsToValidate = editingId
+      ? [
+          'provider',
+          'description',
+          'totalAmount',
+          'amountPerPayment',
+          'totalPayments',
+          'paymentFrequency',
+          'dueDate',
+        ]
+      : [
+          'provider',
+          'description',
+          'totalAmount',
+          'amountPerPayment',
+          'totalPayments',
+          'paymentFrequency',
+          'dueDate',
+        ];
+
+    if (!validateForm(fieldsToValidate)) {
       return;
     }
 
@@ -585,6 +617,7 @@ const handleRecordPayment = (item) => {
             setShowForm(true);
             setError('');
             setFieldErrors({});
+            setShowScheduleErrors(false);
           }}
         >
           + Add Installment
@@ -828,7 +861,7 @@ const handleRecordPayment = (item) => {
                     aria-invalid={Boolean(fieldErrors.dueDate)}
                     required
                   />
-                  {fieldErrors.dueDate && (
+                  {showScheduleErrors && fieldErrors.dueDate && (
                     <span className="field-error">{fieldErrors.dueDate}</span>
                   )}
                 </label>
@@ -917,7 +950,7 @@ const handleRecordPayment = (item) => {
                   aria-invalid={Boolean(fieldErrors.dueDate)}
                   required
                 />
-                {fieldErrors.dueDate && (
+                {showScheduleErrors && fieldErrors.dueDate && (
                   <span className="field-error">{fieldErrors.dueDate}</span>
                 )}
               </label>
@@ -998,7 +1031,7 @@ const handleRecordPayment = (item) => {
               <button
                 type="button"
                 className="primary-button"
-                onClick={handleContinue}
+                onClick={(event) => handleContinue(event)}
                 disabled={saving}
               >
                 Continue
@@ -1024,34 +1057,10 @@ const handleRecordPayment = (item) => {
             </>
           )}
         </div>
-                <button
-                  type="button"
-                  className="secondary-button"
-                  onClick={handleCancel}
-                  disabled={saving}
-                >
-                  Cancel
-                </button>
-
-                <button
-                  type="submit"
-                  className="primary-button"
-                  disabled={saving}
-                >
-                  {saving
-                    ? 'Saving...'
-                    : editingId
-                      ? 'Save Changes'
-                      : 'Add Installment'}
-                </button>
-              </div>
             </form>
           </div>
         </div>
-      </form>
-    </div>
-  </div>
-)}
+      )}
 
 
       <div className="installment-record-layout">
