@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import DatePicker from 'react-datepicker';
 import apiRequest from '../services/api';
 import CustomDropdown from '../components/CustomDropdown';
-
+import Footer from '../components/Footer';
 import ConfirmDialog from '../components/ConfirmDialog';
 
 function Expenses() {
@@ -30,9 +30,10 @@ function Expenses() {
   const [showForm, setShowForm] = useState(false);
   const [editingId, setEditingId] = useState(null);
   const [originalForm, setOriginalForm] = useState(null);
-const [showNoChangesError, setShowNoChangesError] = useState(false);
+  const [showNoChangesError, setShowNoChangesError] = useState(false);
   const [search, setSearch] = useState('');
   const [filter, setFilter] = useState('All');
+  const [sortOrder, setSortOrder] = useState('az');
 
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -300,6 +301,34 @@ const handleConfirmDelete = async () => {
     return matchesSearch && matchesFilter;
   });
 
+  const sortedExpenses = [...filteredExpenses].sort((a, b) => {
+  const titleA = (a.title || '').toLowerCase();
+  const titleB = (b.title || '').toLowerCase();
+
+  const dateA = new Date(
+    `${String(a.date || '').slice(0, 10)}T00:00:00`
+  ).getTime();
+
+  const dateB = new Date(
+    `${String(b.date || '').slice(0, 10)}T00:00:00`
+  ).getTime();
+
+  if (sortOrder === 'az') return titleA.localeCompare(titleB);
+  if (sortOrder === 'za') return titleB.localeCompare(titleA);
+
+  if (sortOrder === 'oldest') {
+    return (Number.isNaN(dateA) ? Infinity : dateA) -
+      (Number.isNaN(dateB) ? Infinity : dateB);
+  }
+
+  if (sortOrder === 'newest') {
+    return (Number.isNaN(dateB) ? -Infinity : dateB) -
+      (Number.isNaN(dateA) ? -Infinity : dateA);
+  }
+
+  return 0;
+});
+
   // CALCULATE CATEGORY TOTALS
   const categoryTotals = categories.map((category) => ({
     name: category,
@@ -542,14 +571,18 @@ const handleConfirmDelete = async () => {
         {/* LEFT: EXPENSE RECORDS */}
         <div className="installment-record-list">
           <h3>My Expenses</h3>
-          <div className="module-toolbar">
+          {/* ROW 1: SEARCH */}
+        <div className="installment-search-toolbar">
           <input
             type="search"
             value={search}
             onChange={(event) => setSearch(event.target.value)}
             placeholder="Search expenses..."
           />
+        </div>
 
+        {/* ROW 2: CATEGORY FILTER AND SORTING */}
+        <div className="installment-filter-toolbar">
           <CustomDropdown
             value={filter}
             options={[
@@ -564,13 +597,25 @@ const handleConfirmDelete = async () => {
               setSelectedExpenseId(null);
             }}
           />
+
+          <CustomDropdown
+            value={sortOrder}
+            options={[
+              { value: 'az', label: 'A–Z' },
+              { value: 'za', label: 'Z–A' },
+              { value: 'oldest', label: 'Oldest to Newest' },
+              { value: 'newest', label: 'Newest to Oldest' },
+            ]}
+            onChange={setSortOrder}
+          />
         </div>
+        
 
         <div className="installment-record-items">
           {loading ? (
             <p>Loading expenses...</p>
           ) : filteredExpenses.length > 0 ? (
-            filteredExpenses.map((item) => (
+            sortedExpenses.map((item) => (
               <button
                 type="button"
                 key={item.id}
@@ -675,7 +720,7 @@ const handleConfirmDelete = async () => {
         />
       )}
 
-      {pendingDeleteId && (
+        {pendingDeleteId && (
         <ConfirmDialog
           title="Delete Expense?"
           message="Are you sure you want to delete this expense record? This action cannot be undone."
@@ -684,7 +729,8 @@ const handleConfirmDelete = async () => {
           onCancel={() => setPendingDeleteId(null)}
         />
       )}
-      
+
+      <Footer />
     </div>
   );
 }

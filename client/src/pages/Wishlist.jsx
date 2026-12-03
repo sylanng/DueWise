@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Heart } from 'lucide-react';
+import DatePicker from 'react-datepicker';
+import CustomDropdown from '../components/CustomDropdown';
 import apiRequest from '../services/api';
 import { getUsdToPhpRate } from '../services/currencyService';
 import {
@@ -7,6 +9,7 @@ import {
   getProductCategories,
   getProductById,
 } from '../services/productService';
+import Footer from '../components/Footer';
 
 function Wishlist({ onNavigate, onSimulatePurchase, onOpenInstallment }) {
   const [items, setItems] = useState([]);
@@ -45,6 +48,8 @@ function Wishlist({ onNavigate, onSimulatePurchase, onOpenInstallment }) {
   // TOGGLE BETWEEN PRODUCT DISCOVERY AND SAVED WISHLIST
   const [showSavedWishlist, setShowSavedWishlist] = useState(false);
   const [savedWishlistTab, setSavedWishlistTab] = useState('active');
+  const [savedWishlistSearch, setSavedWishlistSearch] = useState('');
+  const [wishlistSortOrder, setWishlistSortOrder] = useState('az');
 
   // CURRENCY CONVERSION STATES
   const [exchangeRate, setExchangeRate] = useState(null);
@@ -534,20 +539,56 @@ function Wishlist({ onNavigate, onSimulatePurchase, onOpenInstallment }) {
   };
 
   const filteredWishlistItems = items.filter((item) => {
-    if (savedWishlistTab === 'active') {
-      return item.status === 'Planning' || !item.status;
-    }
+  let matchesTab = false;
 
-    if (savedWishlistTab === 'history') {
-      return item.status === 'Added to Installments';
-    }
+  if (savedWishlistTab === 'active') {
+    matchesTab = item.status === 'Planning' || !item.status;
+  } else if (savedWishlistTab === 'history') {
+    matchesTab = item.status === 'Added to Installments';
+  } else if (savedWishlistTab === 'achieved') {
+    matchesTab = item.status === 'Purchased';
+  }
 
-    if (savedWishlistTab === 'achieved') {
-      return item.status === 'Purchased';
-    }
+  const matchesSearch =
+    `${item.itemName || ''} ${item.description || ''}`
+      .toLowerCase()
+      .includes(savedWishlistSearch.trim().toLowerCase());
 
-    return false;
-  });
+  return matchesTab && matchesSearch;
+});
+
+const sortedWishlistItems = [...filteredWishlistItems].sort((a, b) => {
+  const nameA = (a.itemName || '').toLowerCase();
+  const nameB = (b.itemName || '').toLowerCase();
+
+  const dateA = new Date(
+    `${String(a.targetDate || '').slice(0, 10)}T00:00:00`
+  ).getTime();
+
+  const dateB = new Date(
+    `${String(b.targetDate || '').slice(0, 10)}T00:00:00`
+  ).getTime();
+
+  if (wishlistSortOrder === 'az') {
+    return nameA.localeCompare(nameB);
+  }
+
+  if (wishlistSortOrder === 'za') {
+    return nameB.localeCompare(nameA);
+  }
+
+  if (wishlistSortOrder === 'oldest') {
+    return (Number.isNaN(dateA) ? Infinity : dateA) -
+      (Number.isNaN(dateB) ? Infinity : dateB);
+  }
+
+  if (wishlistSortOrder === 'newest') {
+    return (Number.isNaN(dateB) ? -Infinity : dateB) -
+      (Number.isNaN(dateA) ? -Infinity : dateA);
+  }
+
+  return 0;
+});
 
   return (
     <div className="wishlist-page">
@@ -949,9 +990,11 @@ function Wishlist({ onNavigate, onSimulatePurchase, onOpenInstallment }) {
             </div>
 
             <form onSubmit={handleSubmitInstallment} noValidate>
-              <div className="form-grid">
-                <div>
+              <div className="form-grid wishlist-installment-form-grid">
+                {/* BNPL PROVIDER */}
+                <div className="wishlist-installment-field">
                   <label htmlFor="installmentProvider">BNPL Provider</label>
+
                   <input
                     id="installmentProvider"
                     type="text"
@@ -967,8 +1010,10 @@ function Wishlist({ onNavigate, onSimulatePurchase, onOpenInstallment }) {
                   />
                 </div>
 
-                <div>
+                {/* NUMBER OF PAYMENTS */}
+                <div className="wishlist-installment-field">
                   <label htmlFor="totalPayments">Number of Payments</label>
+
                   <input
                     id="totalPayments"
                     type="number"
@@ -985,39 +1030,63 @@ function Wishlist({ onNavigate, onSimulatePurchase, onOpenInstallment }) {
                     required
                   />
                 </div>
+                
+                {/* PAYMENT FREQUENCY */}
+                <div className="wishlist-installment-field">
+                  <label>Payment Frequency</label>
 
-                <div>
-                  <label htmlFor="paymentFrequency">Payment Frequency</label>
-                  <select
-                    id="paymentFrequency"
+                  <CustomDropdown
                     value={installmentForm.paymentFrequency}
-                    onChange={(event) =>
+                    options={[
+                      { value: 'weekly', label: 'Weekly' },
+                      { value: 'biweekly', label: 'Every 2 Weeks' },
+                      { value: 'monthly', label: 'Monthly' },
+                    ]}
+                    onChange={(value) =>
                       setInstallmentForm((previous) => ({
                         ...previous,
-                        paymentFrequency: event.target.value,
+                        paymentFrequency: value,
                       }))
                     }
-                  >
-                    <option value="weekly">Weekly</option>
-                    <option value="biweekly">Every 2 Weeks</option>
-                    <option value="monthly">Monthly</option>
-                  </select>
+                  />
                 </div>
-
-                <div>
+                
+                {/* FIRST PAYMENT DUE DATE */}
+                <div className="wishlist-installment-field">
                   <label htmlFor="installmentDueDate">
                     First Payment Due Date
                   </label>
-                  <input
+
+                  <DatePicker
                     id="installmentDueDate"
-                    type="date"
-                    value={installmentForm.dueDate}
-                    onChange={(event) =>
+                    selected={
+                      installmentForm.dueDate
+                        ? new Date(`${installmentForm.dueDate}T00:00:00`)
+                        : null
+                    }
+                    onChange={(date) => {
+                      if (!date) {
+                        setInstallmentForm((previous) => ({
+                          ...previous,
+                          dueDate: '',
+                        }));
+                        return;
+                      }
+
+                      const year = date.getFullYear();
+                      const month = String(date.getMonth() + 1).padStart(2, '0');
+                      const day = String(date.getDate()).padStart(2, '0');
+
                       setInstallmentForm((previous) => ({
                         ...previous,
-                        dueDate: event.target.value,
-                      }))
-                    }
+                        dueDate: `${year}-${month}-${day}`,
+                      }));
+                    }}
+                    dateFormat="MM/dd/yyyy"
+                    placeholderText="Select first payment date"
+                    className="duewise-datepicker"
+                    calendarClassName="duewise-calendar"
+                    showPopperArrow={false}
                     required
                   />
                 </div>
@@ -1192,6 +1261,26 @@ function Wishlist({ onNavigate, onSimulatePurchase, onOpenInstallment }) {
           Wish Achieved
         </button>
       </div>
+      {/* ROW 1: SEARCH SAVED WISHLIST */}
+<div className="wishlist-toolbar">
+  <input
+    type="search"
+    value={savedWishlistSearch}
+    onChange={(e) => setSavedWishlistSearch(e.target.value)}
+    placeholder="Search your wishlist..."
+  />
+
+  <CustomDropdown
+    value={wishlistSortOrder}
+    onChange={setWishlistSortOrder}
+    options={[
+      { label: 'A–Z', value: 'az' },
+      { label: 'Z–A', value: 'za' },
+      { label: 'Oldest to Newest', value: 'oldest' },
+      { label: 'Newest to Oldest', value: 'newest' },
+    ]}
+  />
+</div>
       <div className="wishlist-list">
         {filteredWishlistItems.length === 0 ? (
           <p className="wishlist-empty-state">
@@ -1205,7 +1294,7 @@ function Wishlist({ onNavigate, onSimulatePurchase, onOpenInstallment }) {
               'No achieved wishes yet. Complete your installment payments to see your achievements here!'}
           </p>
         ) : (
-        filteredWishlistItems.map((item) => (
+        sortedWishlistItems.map((item) => (
             <div className="wishlist-card" key={item.id}>
             <div className="wishlist-card-details">
               {item.imageUrl && (
@@ -1265,6 +1354,7 @@ function Wishlist({ onNavigate, onSimulatePurchase, onOpenInstallment }) {
                     className="primary-button"
                     onClick={() =>
                       onSimulatePurchase({
+                        wishlistItemId: item.id,
                         purchaseName: item.itemName,
                         purchaseAmount: Number(item.estimatedPrice),
                       })
@@ -1383,6 +1473,7 @@ function Wishlist({ onNavigate, onSimulatePurchase, onOpenInstallment }) {
           </div>
         </div>
       )}
+      <Footer />
     </div>
   );
 }

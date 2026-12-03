@@ -6,44 +6,64 @@ const API_URL =
   import.meta.env.VITE_API_URL || "http://127.0.0.1:5000";
 
 // Reusable API request function
+
 const apiRequest = async (endpoint, options = {}) => {
+  const totalStart = performance.now();
+
   try {
     const currentUser = auth.currentUser;
 
-    // Get Firebase ID token
+    const tokenStart = performance.now();
+
     const token = currentUser
       ? await currentUser.getIdToken()
       : null;
 
-    // Detect FormData uploads
+    const tokenTime = performance.now() - tokenStart;
+
     const isFormData = options.body instanceof FormData;
 
-    // Prepare request headers
     const headers = {
       ...(isFormData ? {} : { "Content-Type": "application/json" }),
       ...options.headers,
     };
 
-    // Attach authentication token
     if (token) {
       headers.Authorization = `Bearer ${token}`;
     }
 
-    // Send request to backend
+    const fetchStart = performance.now();
+
     const response = await fetch(`${API_URL}${endpoint}`, {
       ...options,
       headers,
     });
 
-    // Read response
-    const data = await response.json();
+    const fetchTime = performance.now() - fetchStart;
 
-    // Handle API errors
+    const responseText = await response.text();
+    let data = {};
+
+    if (responseText) {
+      try {
+        data = JSON.parse(responseText);
+      } catch {
+        data = { message: responseText };
+      }
+    }
+
     if (!response.ok) {
       throw new Error(
-        data.message || "Something went wrong with the API request."
+        data.message || `API request failed with status ${response.status}.`
       );
     }
+
+    console.table({
+      endpoint,
+      firebaseTokenMs: tokenTime.toFixed(2),
+      backendFetchMs: fetchTime.toFixed(2),
+      totalMs: (performance.now() - totalStart).toFixed(2),
+    });
 
     return data;
   } catch (error) {

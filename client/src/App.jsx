@@ -27,6 +27,7 @@ import {
   Calculator,
   Heart,
   History,
+  SlidersHorizontal,
   Settings as SettingsIcon,
   Sun,
   Moon,
@@ -46,11 +47,25 @@ function App() {
     user,
     loading,
     logout,
-    refreshUser,
     resendVerificationEmail,
+    verificationResendSeconds,
   } = useAuth();
 
   const [activePage, setActivePage] = useState('Dashboard');
+  const [restoredUserId, setRestoredUserId] = useState(null);
+
+  const availablePages = [
+    'Dashboard',
+    'Installments',
+    'Allowances',
+    'Expenses',
+    'Wishlist',
+    'Transactions',
+    'Projection',
+    'Purchase Simulator',
+    'Financial Preferences',
+    'Settings',
+  ];
   const [wishlistProductForSimulation, setWishlistProductForSimulation] = useState(null);
   const [wishlistInstallmentId, setWishlistInstallmentId] = useState(null);
   useEffect(() => {
@@ -58,7 +73,20 @@ function App() {
       setWishlistProductForSimulation(null);
     }
   }, [activePage]);
-  const [isLoadingVisible, setIsLoadingVisible] = useState(true);
+  const [isFirstAppLoad] = useState(() => {
+    const hasOpenedApp =
+      sessionStorage.getItem('duewise-app-opened') === 'true';
+
+    if (!hasOpenedApp) {
+      sessionStorage.setItem('duewise-app-opened', 'true');
+      return true;
+    }
+
+    return false;
+  });
+
+  const [isLoadingVisible, setIsLoadingVisible] =
+    useState(isFirstAppLoad);
   const [profileMenuOpen, setProfileMenuOpen] = useState(false);
   const [notificationMenuOpen, setNotificationMenuOpen] = useState(false);
   const [notifications, setNotifications] = useState([]);
@@ -71,6 +99,7 @@ function App() {
   ).length;
   const notificationMenuRef = useRef(null);
   const profileMenuRef = useRef(null);
+  const sidebarAccountRef = useRef(null);
   // Fetch notifications from the backend
 const loadNotifications = async () => {
   try {
@@ -319,9 +348,41 @@ const handleMarkAllAsRead = async () => {
     () => localStorage.getItem('duewise-theme') || 'light'
   );
   const [sendingVerification, setSendingVerification] = useState(false);
-  const [checkingVerification, setCheckingVerification] = useState(false);
   const [verificationMessage, setVerificationMessage] = useState("");
   const [verificationError, setVerificationError] = useState("");
+
+  // RESTORE LAST VISITED PAGE FOR THE SIGNED-IN USER
+  useEffect(() => {
+    if (!user) {
+      setRestoredUserId(null);
+      setActivePage('Dashboard');
+      return;
+    }
+
+    const savedPage = sessionStorage.getItem(
+      `duewise-active-page-${user.uid}`
+    );
+
+    if (savedPage && availablePages.includes(savedPage)) {
+      setActivePage(savedPage);
+    } else {
+      setActivePage('Dashboard');
+    }
+
+    setRestoredUserId(user.uid);
+  }, [user]);
+
+  // SAVE LAST VISITED PAGE FOR THE SIGNED-IN USER
+  useEffect(() => {
+    if (!user || restoredUserId !== user.uid) return;
+
+    // Purchase Simulator requires temporary product data.
+    // Keep the previous saved page instead.
+    sessionStorage.setItem(
+    `duewise-active-page-${user.uid}`,
+    activePage
+);
+  }, [activePage, user, restoredUserId]);
 
   // Apply and save the selected appearance
   useEffect(() => {
@@ -329,18 +390,17 @@ const handleMarkAllAsRead = async () => {
     localStorage.setItem('duewise-theme', theme);
   }, [theme]);
 
+  // SHOW FULL SPLASH ONLY ON FIRST APP OPEN IN THIS TAB
   useEffect(() => {
-    if (loading) {
-      setIsLoadingVisible(true);
+    if (!isFirstAppLoad) {
+      setIsLoadingVisible(false);
       return;
     }
 
-    const timer = setTimeout(() => {
-      setIsLoadingVisible(false);
-    }, 500);
+    if (loading) return;
 
-    return () => clearTimeout(timer);
-  }, [loading]);
+    setIsLoadingVisible(false);
+  }, [loading, isFirstAppLoad]);
 
   useEffect(() => {
   if (!pendingDeletion) {
@@ -403,7 +463,8 @@ useEffect(() => {
       notificationMenuRef.current?.contains(event.target);
 
     const clickedInsideProfile =
-      profileMenuRef.current?.contains(event.target);
+      profileMenuRef.current?.contains(event.target) ||
+      sidebarAccountRef.current?.contains(event.target);
 
     if (!clickedInsideNotification) {
       setNotificationMenuOpen(false);
@@ -439,6 +500,11 @@ useEffect(() => {
     setShowLogoutConfirm(false);
 
     try {
+      if (user) {
+        sessionStorage.removeItem(
+          `duewise-active-page-${user.uid}`
+        );
+      }
       await logout();
     } catch (error) {
       console.error('Sign out failed:', error);
@@ -461,25 +527,22 @@ useEffect(() => {
     }
   };
 
-  const handleCheckVerification = async () => {
-    try {
-      setCheckingVerification(true);
-      setVerificationError("");
-      setVerificationMessage("");
-
-      await refreshUser();
-    } catch (error) {
-      setVerificationError(error.message || "Unable to check verification status.");
-    } finally {
-      setCheckingVerification(false);
-    }
-  };
-
-  if (loading || isLoadingVisible) {
+  // SHOW FULL SPLASH ONLY WHEN REQUIRED
+  if (isLoadingVisible) {
     return (
       <LoadingScreen
         message="Preparing your financial dashboard..."
         isExiting={!loading}
+      />
+    );
+  }
+
+  // KEEP AUTHENTICATION CHECK WITHOUT FULL-SCREEN SPLASH
+  if (loading) {
+    return (
+      <div
+        className="app-session-check"
+        aria-label="Checking your session"
       />
     );
   }
@@ -523,8 +586,8 @@ return (
       </div>
 
       <p className="verification-instruction">
-        Please verify your email address before accessing
-        your DueWise account.
+        After you click the verification link, DueWise will continue
+        automatically. This page checks your status in the background.
       </p>
 
       {verificationMessage && (
@@ -543,21 +606,13 @@ return (
         <button
           className="verification-primary-button"
           onClick={handleResendVerification}
-          disabled={sendingVerification}
+          disabled={sendingVerification || verificationResendSeconds > 0}
         >
           {sendingVerification
             ? "Sending..."
+            : verificationResendSeconds > 0
+            ? `Resend available in ${verificationResendSeconds}s`
             : "Resend Verification Email"}
-        </button>
-
-        <button
-          className="verification-secondary-button"
-          onClick={handleCheckVerification}
-          disabled={checkingVerification}
-        >
-          {checkingVerification
-            ? "Checking..."
-            : "I've Verified My Email"}
         </button>
 
         <button
@@ -586,6 +641,7 @@ return (
     { name: 'Transactions', icon: History },
     { name: 'Projection', icon: ChartNoAxesCombined },
     { name: 'Purchase Simulator', icon: Calculator },
+    { name: 'Financial Preferences', icon: SlidersHorizontal },
   ];
 
   const renderPage = () => {
@@ -630,10 +686,17 @@ return (
         return (
           <PurchaseSimulator
             wishlistProduct={wishlistProductForSimulation}
+            onInstallmentCreated={(installmentId) => {
+              setWishlistInstallmentId(installmentId);
+              setWishlistProductForSimulation(null);
+              setActivePage('Installments');
+            }}
           />
         );
       case 'Settings':
         return <Settings />;
+      case 'Financial Preferences':
+        return <Settings financialOnly />;
       default:
         return <p>Page under development.</p>;
     }
@@ -735,7 +798,18 @@ const NotificationIcon = notificationVisual.icon;
           ))}
         </nav>
 
-        <div className="sidebar-bottom">
+        <button
+          type="button"
+          className="sidebar-bottom"
+          ref={sidebarAccountRef}
+          onClick={() => {
+            setProfileMenuOpen((previous) => !previous);
+            setNotificationMenuOpen(false);
+          }}
+          aria-label="Open account menu"
+          aria-haspopup="true"
+          aria-expanded={profileMenuOpen}
+        >
           <div className="profile-avatar">
             {profileImage ? (
               <img src={profileImage} alt="Profile" />
@@ -748,7 +822,7 @@ const NotificationIcon = notificationVisual.icon;
             <strong>{user.displayName || 'My Account'}</strong>
             <span>{user.email}</span>
           </div>
-        </div>
+        </button>
       </aside>
 
       <main className="main-content">

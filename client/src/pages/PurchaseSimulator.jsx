@@ -3,14 +3,20 @@ import { useEffect, useState } from 'react';
 import DatePicker from 'react-datepicker';
 import apiRequest from '../services/api';
 import CustomDropdown from '../components/CustomDropdown';
+import Footer from '../components/Footer';
 
-function PurchaseSimulator({ wishlistProduct }) {
+function PurchaseSimulator({ wishlistProduct, onInstallmentCreated, }) {
   const [currentProjectedBalance, setCurrentProjectedBalance] = useState(0);
   const [reserveLimit, setReserveLimit] = useState(2000);
   const [loading, setLoading] = useState(true);
+  const [simulationLoading, setSimulationLoading] = useState(false);
   const [error, setError] = useState('');
   const [loadError, setLoadError] = useState('');
   const [fieldErrors, setFieldErrors] = useState({});
+
+  const [provider, setProvider] = useState('');
+  const [savingInstallment, setSavingInstallment] = useState(false);
+  const [installmentError, setInstallmentError] = useState('');
 
   const [form, setForm] = useState({
     purchaseName: '',
@@ -22,6 +28,7 @@ function PurchaseSimulator({ wishlistProduct }) {
   const [result, setResult] = useState(null);
   const [paymentFrequency, setPaymentFrequency] = useState('monthly');
   const [showResultsModal, setShowResultsModal] = useState(false);
+  const [modalStep, setModalStep] = useState('results');
 
   useEffect(() => {
     if (!wishlistProduct) return;
@@ -32,9 +39,12 @@ function PurchaseSimulator({ wishlistProduct }) {
       purchaseAmount: String(wishlistProduct.purchaseAmount),
     }));
 
+    setProvider('');
+    setInstallmentError('');
     setFieldErrors({});
     setResult(null);
     setShowResultsModal(false);
+    setModalStep('results');
   }, [wishlistProduct]);
 
   const formatCurrency = (amount) =>
@@ -43,88 +53,30 @@ function PurchaseSimulator({ wishlistProduct }) {
       currency: 'PHP',
     }).format(amount);
 
-    const loadFinancialData = async () => {
-  try {
-    setLoading(true);
-    setError('');
-    setLoadError('');
+  const loadFinancialData = async () => {
+    try {
+      setLoading(true);
+      setError('');
+      setLoadError('');
 
-    const [
-      allowanceResponse,
-      expenseResponse,
-      installmentResponse,
-      settingsResponse,
-    ] = await Promise.all([
-      apiRequest('/api/allowances'),
-      apiRequest('/api/expenses'),
-      apiRequest('/api/installments'),
-      apiRequest('/api/settings'),
-    ]);
+      const response = await apiRequest('/api/projection');
+      const projection = response.data;
 
-    const allowances = allowanceResponse.data || [];
-    const expenses = expenseResponse.data || [];
-    const installments = installmentResponse.data || [];
+      if (!projection?.summary) {
+        throw new Error('Financial projection data is incomplete.');
+      }
 
-    const totalAllowances = allowances.reduce(
-      (sum, item) => sum + Number(item.amount || 0),
-      0
-    );
-
-    const totalExpenses = expenses.reduce(
-      (sum, item) => sum + Number(item.amount || 0),
-      0
-    );
-
-    const remainingInstallments = installments.reduce(
-      (sum, item) => {
-        if (item.status === 'paid') return sum;
-
-        const remainingPayments = Math.max(
-          0,
-          Number(item.totalPayments || 0) -
-            Number(item.paidPayments || 0)
-        );
-
-        return (
-          sum +
-          Number(item.amountPerPayment || 0) *
-            remainingPayments
-        );
-      },
-      0
-    );
-
-    const savedSettings = settingsResponse.data || {};
-
-    const openingBalance = Number(
-      savedSettings.openingBalance ?? 0
-    );
-
-    const savedReserveLimit = Number(
-      savedSettings.reserveLimit ?? 2000
-    );
-
-    setReserveLimit(savedReserveLimit);
-
-    const projectedBalance =
-      openingBalance +
-      totalAllowances -
-      totalExpenses -
-      remainingInstallments;
-
-    setCurrentProjectedBalance(projectedBalance);
-  } catch (err) {
-    console.error('Purchase Simulator Error:', err);
-
-    const message =
-      err.message || 'Unable to load your financial information.';
-
-    setError(message);
-    setLoadError(message);
-  } finally {
-    setLoading(false);
-  }
-};
+      setCurrentProjectedBalance(Number(projection.summary.projectedBalance) || 0);
+      setReserveLimit(Number(projection.summary.reserveLimit) || 0);
+    } catch (err) {
+      console.error('Purchase Simulator Error:', err);
+      const message = err.message || 'Unable to load your financial information.';
+      setError(message);
+      setLoadError(message);
+    } finally {
+      setLoading(false);
+    }
+  };
 
 useEffect(() => {
   loadFinancialData();
@@ -180,142 +132,136 @@ useEffect(() => {
   };
 
   
-const handleSimulation = (event) => {
+const handleSimulation = async (event) => {
   event.preventDefault();
 
   const errors = {};
   const purchaseAmount = Number(form.purchaseAmount);
   const installmentCount = Number(form.installmentCount);
 
-  // Purchase name
   if (!form.purchaseName.trim()) {
     errors.purchaseName = 'Please enter a purchase name.';
-  } else if (form.purchaseName.trim().length < 2) {
-    errors.purchaseName = 'Purchase name must contain at least 2 characters.';
+  } else if (form.purchaseName.trim().length < 2 || form.purchaseName.trim().length > 100) {
+    errors.purchaseName = 'Purchase name must contain 2 to 100 characters.';
   }
 
-  // Purchase amount
   if (form.purchaseAmount.trim() === '') {
     errors.purchaseAmount = 'Please enter the purchase amount.';
-  } else if (!Number.isFinite(purchaseAmount) || purchaseAmount <= 0) {
-    errors.purchaseAmount = 'Purchase amount must be greater than ₱0.';
-  } else if (purchaseAmount > 10000000) {
-    errors.purchaseAmount = 'Purchase amount cannot exceed ₱10,000,000.';
+  } else if (!Number.isFinite(purchaseAmount) || purchaseAmount <= 0 || purchaseAmount > 10000000) {
+    errors.purchaseAmount = 'Purchase amount must be greater than ₱0 and no more than ₱10,000,000.';
   } else if (Math.round(purchaseAmount * 100) !== purchaseAmount * 100) {
     errors.purchaseAmount = 'Please enter no more than 2 decimal places.';
   }
 
-  // Number of installments
-  if (form.installmentCount.trim() === '') {
+  if (!form.installmentCount.trim()) {
     errors.installmentCount = 'Please enter the number of installments.';
-  } else if (!Number.isInteger(installmentCount)) {
-    errors.installmentCount = 'Installment count must be a whole number.';
-  } else if (installmentCount < 1 || installmentCount > 60) {
+  } else if (!Number.isInteger(installmentCount) || installmentCount < 1 || installmentCount > 60) {
     errors.installmentCount = 'Enter between 1 and 60 installments.';
   }
 
-  // First payment due date
   if (!form.firstDueDate) {
     errors.firstDueDate = 'Please select the first payment due date.';
-  } else if (
-    Number.isNaN(new Date(`${form.firstDueDate}T00:00:00`).getTime())
-  ) {
+  } else if (Number.isNaN(new Date(`${form.firstDueDate}T00:00:00`).getTime())) {
     errors.firstDueDate = 'Please select a valid payment due date.';
+  } else {
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    const selectedDate = new Date(`${form.firstDueDate}T00:00:00`);
+    if (selectedDate < today) {
+      errors.firstDueDate = 'The first payment date cannot be in the past.';
+    }
   }
 
   setFieldErrors(errors);
+  if (Object.keys(errors).length > 0) return;
 
-  if (Object.keys(errors).length > 0) {
+  try {
+    setSimulationLoading(true);
+    setError('');
+
+    const response = await apiRequest('/api/projection/simulate', {
+      method: 'POST',
+      body: JSON.stringify({
+        purchaseName: form.purchaseName.trim(),
+        purchaseAmount,
+        installmentCount,
+        paymentFrequency,
+        firstDueDate: form.firstDueDate,
+      }),
+    });
+
+    setResult(response.data);
+    setModalStep('results');
+    setShowResultsModal(true);
+  } catch (simulationError) {
+    console.error('Purchase simulation failed:', simulationError);
+    setError(simulationError.message || 'Unable to calculate this purchase scenario.');
+  } finally {
+    setSimulationLoading(false);
+  }
+};
+
+const handleCreateInstallment = async () => {
+  if (!wishlistProduct?.wishlistItemId) {
+    setInstallmentError(
+      'This purchase is not linked to a Wishlist item.'
+    );
     return;
   }
 
-  const paymentPerInstallment = purchaseAmount / installmentCount;
-
-  // Generate the proposed monthly payment schedule.
-  const firstDate = new Date(`${form.firstDueDate}T12:00:00`);
-  const paymentSchedule = [];
-
-  for (let i = 0; i < installmentCount; i++) {
-    const dueDate = new Date(firstDate);
-
-    if (paymentFrequency === 'weekly') {
-      dueDate.setDate(firstDate.getDate() + i * 7);
-    } else if (paymentFrequency === 'biweekly') {
-      dueDate.setDate(firstDate.getDate() + i * 14);
-    } else if (paymentFrequency === 'monthly') {
-      const originalDay = firstDate.getDate();
-
-      dueDate.setDate(1);
-      dueDate.setMonth(firstDate.getMonth() + i);
-
-      const lastDayOfMonth = new Date(
-        dueDate.getFullYear(),
-        dueDate.getMonth() + 1,
-        0
-      ).getDate();
-
-      dueDate.setDate(Math.min(originalDay, lastDayOfMonth));
-    }
-
-    const projectedBalance =
-      currentProjectedBalance - paymentPerInstallment * (i + 1);
-
-    paymentSchedule.push({
-      paymentNumber: i + 1,
-      dueDate: dueDate.toISOString().slice(0, 10),
-      paymentAmount: paymentPerInstallment,
-      projectedBalance,
-    });
+  if (
+    !result ||
+    Number(result.lowestProjectedBalance) < Number(result.reserveLimit)
+  ) {
+    setInstallmentError(
+      'Only purchases that maintain your minimum reserve limit can be saved.'
+    );
+    return;
   }
 
-  const projectedBalanceAfterPayment =
-    paymentSchedule[0].projectedBalance;
-
-  const remainingBalanceAfterPurchase =
-    currentProjectedBalance - purchaseAmount;
-
-  const lowestProjectedBalance = Math.min(
-    ...paymentSchedule.map((payment) => payment.projectedBalance)
-  );
-
-  let status;
-
-  if (lowestProjectedBalance < 0) {
-    status = {
-      label: 'Insufficient Funds',
-      description:
-        'Your projected balance becomes negative during the installment schedule.',
-      className: 'danger',
-    };
-  } else if (lowestProjectedBalance < reserveLimit) {
-    status = {
-      label: 'High Financial Risk',
-      description:
-        'At least one future installment would bring your balance below your reserve limit.',
-      className: 'warning',
-    };
-  } else {
-    status = {
-      label: 'Affordable Based on Payment Schedule',
-      description:
-        'Your projected balance remains above your reserve limit throughout the proposed payment schedule.',
-      className: 'healthy',
-    };
+  if (!provider.trim()) {
+    setInstallmentError('Please enter your BNPL provider.');
+    return;
   }
 
-  setResult({
-    purchaseAmount,
-    installmentCount,
-    paymentPerInstallment,
-    projectedBalanceAfterPayment,
-    remainingBalanceAfterPurchase,
-    lowestProjectedBalance,
-    paymentSchedule,
-    status,
-  });
-  setShowResultsModal(true);
+  const totalAmount = Number(result.purchaseAmount);
+  const totalPayments = Number(result.installmentCount);
+
+  const amountPerPayment =
+    Math.ceil((totalAmount / totalPayments) * 100) / 100;
+
+  try {
+    setSavingInstallment(true);
+    setInstallmentError('');
+
+    const response = await apiRequest(
+      '/api/installments/from-wishlist',
+      {
+        method: 'POST',
+        body: JSON.stringify({
+          wishlistItemId: wishlistProduct.wishlistItemId,
+          provider: provider.trim(),
+          description: form.purchaseName.trim(),
+          totalAmount,
+          amountPerPayment,
+          totalPayments,
+          paymentFrequency,
+          dueDate: form.firstDueDate,
+        }),
+      }
+    );
+    setShowResultsModal(false);
+    setModalStep('results');
+    onInstallmentCreated?.(response.data.id);
+  } catch (err) {
+    console.error('Installment creation failed:', err);
+    setInstallmentError(
+      err.message || 'Unable to create installment.'
+    );
+  } finally {
+    setSavingInstallment(false);
+  }
 };
-
 
   const handleReset = () => {
     setForm({
@@ -327,8 +273,11 @@ const handleSimulation = (event) => {
 
     setFieldErrors({});
     setPaymentFrequency('monthly');
+    setProvider('');
+    setInstallmentError('');
     setResult(null);
     setShowResultsModal(false);
+    setModalStep('results');
   };
 
   if (loading) {
@@ -341,7 +290,7 @@ const handleSimulation = (event) => {
         <div>
           <h2>Purchase Simulator</h2>
           <p>
-            Evaluate a possible BNPL purchase before committing to it.
+            Evaluate a possible BNPL purchase against your existing dated cash flows.
           </p>
         </div>
 
@@ -367,10 +316,12 @@ const handleSimulation = (event) => {
     {!loadError && (
     <>
       <div className="simulator-notice">
-        <strong>Simulation only</strong>
+        <strong>Purchase Planning</strong>
         <p>
-          This tool estimates the financial impact of a proposed purchase.
-          It will not create or save an installment record.
+          Evaluate a proposed payment schedule against your recorded future
+          income, expenses, and existing installment payments.
+          Purchases linked to your Wishlist can be saved as installments
+          when they maintain your minimum reserve limit.
         </p>
       </div>
 
@@ -383,7 +334,7 @@ const handleSimulation = (event) => {
               : 'balance-healthy'
         }`}
       >
-        <span>Current Projected Balance</span>
+        <span>Baseline Balance at Projection End</span>
 
         <strong>{formatCurrency(currentProjectedBalance)}</strong>
 
@@ -509,6 +460,7 @@ const handleSimulation = (event) => {
                     : null
                 }
                 onChange={handleFirstDueDateChange}
+                minDate={new Date()}
                 dateFormat="MM/dd/yyyy"
                 placeholderText="Select first payment due date"
                 className={`duewise-datepicker ${
@@ -532,8 +484,8 @@ const handleSimulation = (event) => {
               Reset
             </button>
 
-            <button type="submit" className="primary-button">
-              Simulate Purchase
+            <button type="submit" className="primary-button" disabled={simulationLoading}>
+              {simulationLoading ? 'Calculating...' : 'Simulate Purchase'}
             </button>
           </div>
         </form>
@@ -543,7 +495,11 @@ const handleSimulation = (event) => {
         <div className="simulator-results-modal-overlay">
           <div className="simulator-results-modal">
             <div className="simulator-results-modal-header">
-              <span>Purchase Simulation</span>
+              <span>
+                {modalStep === 'results'
+                  ? 'Purchase Simulation'
+                  : 'Save as Installment'}
+              </span>
               <button
                 type="button"
                 className="simulator-results-close"
@@ -553,8 +509,9 @@ const handleSimulation = (event) => {
               </button>
             </div>
 
-            <div className="form-card">
-            <h3>Simulation Results</h3>
+            {modalStep === 'results' ? (
+              <div className="form-card">
+                <h3>Simulation Results</h3>
 
             <p className="simulator-purchase-name">
               {form.purchaseName}
@@ -567,7 +524,7 @@ const handleSimulation = (event) => {
               </div>
 
               <div className="module-stat">
-                <span>Payment per Installment</span>
+                <span>Average Payment per Installment</span>
                 <strong>
                   {formatCurrency(result.paymentPerInstallment)}
                 </strong>
@@ -583,18 +540,24 @@ const handleSimulation = (event) => {
               <strong>{result.status.label}</strong>
               <span>{result.status.description}</span>
             </div>
-
             
           <div className="projection-breakdown">
             <div>
-              <span>Current Projected Balance</span>
-              <strong>{formatCurrency(currentProjectedBalance)}</strong>
+              <span>
+                Baseline Balance at Projection End
+                {result.baselineProjectionEndDate &&
+                  ` (${result.baselineProjectionEndDate})`}
+              </span>
+
+              <strong>
+                {formatCurrency(result.baselineProjectedBalance)}
+              </strong>
             </div>
 
             <div>
-              <span>First Installment Payment</span>
+              <span>First Scheduled Installment</span>
               <strong className="projection-negative">
-                - {formatCurrency(result.paymentPerInstallment)}
+                - {formatCurrency(result.firstPaymentAmount)}
               </strong>
             </div>
 
@@ -606,7 +569,9 @@ const handleSimulation = (event) => {
             </div>
 
             <div>
-              <span>Lowest Projected Balance</span>
+              <span>
+                Lowest Balance During Projection Period
+              </span>
               <strong>
                 {formatCurrency(result.lowestProjectedBalance)}
               </strong>
@@ -709,17 +674,165 @@ const handleSimulation = (event) => {
             </div>
           </div>
           <p className="simulator-disclaimer">
-            This simulation evaluates every proposed installment payment using
-            your current projected balance. It assumes equal monthly payments
-            without interest, fees, or additional future income and expenses.
-            Actual provider terms may differ.
+            This simulation includes your recorded future income, expenses, and
+            installment obligations. It assumes the proposed plan has no
+            additional interest or fees; actual provider terms may differ.
           </p>
+              <div className="form-actions simulator-modal-actions">
+              <button
+                type="button"
+                className="secondary-button"
+                onClick={() => setShowResultsModal(false)}
+              >
+                Close
+              </button>
+
+              {wishlistProduct?.wishlistItemId &&
+                Number(result.lowestProjectedBalance) >= Number(result.reserveLimit) && (
+                  <button
+                    type="button"
+                    className="primary-button"
+                    onClick={() => {
+                      setInstallmentError('');
+                      setModalStep('save');
+                    }}
+                  >
+                    Continue to Save Installment →
+                  </button>
+                )}
+            </div>
           </div>
+                ) : wishlistProduct?.wishlistItemId ? (
+          <>
+            <section className="simulator-save-card">
+              <div className="simulator-save-header">
+                <div className="simulator-save-icon" aria-hidden="true">
+                  <span>↗</span>
+                </div>
+
+                <div>
+                  <span className="simulator-save-eyebrow">
+                    WISHLIST ACTION
+                  </span>
+                  <h3>Save as Installment</h3>
+                  <p>
+                    Turn this planned purchase into a tracked installment
+                    and monitor your upcoming payments in DueWise.
+                  </p>
+                </div>
+              </div>
+
+              {Number(result.lowestProjectedBalance) >=
+              Number(result.reserveLimit) ? (
+                <div className="simulator-save-content">
+                  <div className="simulator-save-affordability">
+                    <span className="simulator-save-status-dot" />
+                    <div>
+                      <strong>Eligible for installment tracking</strong>
+                      <small>
+                        Your projected balance stays above your minimum
+                        reserve limit.
+                      </small>
+                    </div>
+                  </div>
+
+                  <div className="simulator-provider-field">
+                    <label htmlFor="simulator-provider">
+                      BNPL Provider
+                    </label>
+
+                    <input
+                      id="simulator-provider"
+                      type="text"
+                      value={provider}
+                      onChange={(event) => {
+                        setProvider(event.target.value);
+                        setInstallmentError('');
+                      }}
+                      placeholder="e.g. Atome, BillEase, SPayLater"
+                      disabled={savingInstallment}
+                      aria-invalid={Boolean(installmentError)}
+                      aria-describedby={
+                        installmentError
+                          ? 'simulator-installment-error'
+                          : 'simulator-provider-help'
+                      }
+                    />
+
+                    <small id="simulator-provider-help">
+                      Enter the provider you will use for this purchase.
+                    </small>
+                  </div>
+
+                  {installmentError && (
+                    <div
+                      id="simulator-installment-error"
+                      className="simulator-installment-error"
+                      role="alert"
+                      aria-live="polite"
+                    >
+                      <strong>Unable to save installment</strong>
+                      <span>{installmentError}</span>
+                    </div>
+                  )}
+
+                  <button
+                    type="button"
+                    className="simulator-save-button"
+                    onClick={handleCreateInstallment}
+                    disabled={
+                      savingInstallment ||
+                      !provider.trim()
+                    }
+                  >
+                    {savingInstallment ? (
+                      <>
+                        <span className="simulator-save-spinner" />
+                        Saving installment...
+                      </>
+                    ) : (
+                      <>
+                        Save as Installment
+                        <span aria-hidden="true">→</span>
+                      </>
+                    )}
+                  </button>
+                </div>
+              ) : (
+                <div
+                  className="simulator-save-blocked"
+                  role="alert"
+                >
+                  <strong>Installment saving is unavailable</strong>
+                  <p>
+                    This purchase falls below your minimum reserve limit.
+                    Adjust your purchase amount or payment schedule and
+                    simulate again before saving.
+                  </p>
+                </div>
+              )}
+                </section>
+            <div className="form-actions simulator-modal-actions">
+              <button
+                type="button"
+                className="secondary-button"
+                onClick={() => {
+                  setInstallmentError('');
+                  setModalStep('results');
+                }}
+                disabled={savingInstallment}
+              >
+                ← Back to Results
+              </button>
+            </div>
+          </>
+        ) : null}
         </div>
       </div>
       )}
       </>
       )}
+      <Footer />
     </div>
   );
 }

@@ -29,22 +29,15 @@ const getDateKey = (value) => {
   return '';
 };
 
-// READ: Get unified financial activity
-const getAllTransactions = async (uid) => {
-  const [
-    allowancesSnapshot,
-    expensesSnapshot,
-    transactionsSnapshot,
-    installmentsSnapshot,
-  ] = await Promise.all([
-    getUserCollection(uid, 'allowances').get(),
-    getUserCollection(uid, 'expenses').get(),
-    getUserCollection(uid, 'transactions').get(),
-    getUserCollection(uid, 'installments').get(),
-  ]);
-
-  const today = getToday();
-
+// Build unified financial activity from existing Firestore snapshots.
+// This function does not perform any Firestore reads or writes.
+const buildUnifiedFinancialActivity = ({
+  allowancesSnapshot,
+  expensesSnapshot,
+  transactionsSnapshot,
+  installmentsSnapshot,
+  today = getToday(),
+}) => {
   // Allowances
   const allowances = allowancesSnapshot.docs.map((doc) => {
     const item = doc.data();
@@ -129,12 +122,12 @@ const getAllTransactions = async (uid) => {
     const paidPayments = Number(item.paidPayments || 0);
 
     const estimatedPaidAmount =
-        originalStatus === 'paid'
-            ? totalAmount
-            : Math.min(
-                totalAmount,
-                paidPayments * amountPerPayment
-            );
+      originalStatus === 'paid'
+        ? totalAmount
+        : Math.min(
+            totalAmount,
+            paidPayments * amountPerPayment
+          );
 
     return {
       id: `installment-${doc.id}`,
@@ -163,7 +156,6 @@ const getAllTransactions = async (uid) => {
   });
 
   // Combine records for display only.
-  // No new Firestore documents are created.
   return [
     ...allowances,
     ...expenses,
@@ -176,6 +168,29 @@ const getAllTransactions = async (uid) => {
     );
 };
 
+// READ: Get unified financial activity
+const getAllTransactions = async (uid) => {
+  const [
+    allowancesSnapshot,
+    expensesSnapshot,
+    transactionsSnapshot,
+    installmentsSnapshot,
+  ] = await Promise.all([
+    getUserCollection(uid, 'allowances').get(),
+    getUserCollection(uid, 'expenses').get(),
+    getUserCollection(uid, 'transactions').get(),
+    getUserCollection(uid, 'installments').get(),
+  ]);
+
+  return buildUnifiedFinancialActivity({
+    allowancesSnapshot,
+    expensesSnapshot,
+    transactionsSnapshot,
+    installmentsSnapshot,
+  });
+};
+
 module.exports = {
   getAllTransactions,
+  buildUnifiedFinancialActivity,
 };

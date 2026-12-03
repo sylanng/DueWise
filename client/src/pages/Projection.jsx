@@ -1,6 +1,7 @@
 
 import { useEffect, useState } from 'react';
 import apiRequest from '../services/api';
+import Footer from '../components/Footer';
 
 function Projection() {
   const [projection, setProjection] = useState(null);
@@ -368,6 +369,7 @@ function Projection() {
           your actual available balance.
         </p>
       </div>
+      <Footer />
     </div>
   );
 }

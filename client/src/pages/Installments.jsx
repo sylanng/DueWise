@@ -1,9 +1,9 @@
-
 import { useEffect, useState } from 'react';
-import { Wallet } from 'lucide-react';
+import { Wallet, X } from 'lucide-react';
 import DatePicker from 'react-datepicker';
 import apiRequest from '../services/api';
 import CustomDropdown from '../components/CustomDropdown';
+import Footer from '../components/Footer';
 
 import ConfirmDialog from '../components/ConfirmDialog';
 
@@ -13,6 +13,7 @@ function Installments({ wishlistInstallmentId, onWishlistInstallmentOpened }) {
   const [editingId, setEditingId] = useState(null);
   const [search, setSearch] = useState('');
   const [filter, setFilter] = useState('All');
+  const [sortOrder, setSortOrder] = useState('az');
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
@@ -216,7 +217,7 @@ const handleDueDateChange = (date) => {
     shouldValidate('totalAmount') &&
     (!Number.isFinite(totalAmount) || totalAmount <= 0)
   ) {
-    errors.totalAmount = 'Amount must be greater than Γé▒0.';
+    errors.totalAmount = 'Amount must be greater than ₱0.';
   }
 
   const totalPayments = Number(form.totalPayments);
@@ -521,82 +522,167 @@ const handleRecordPayment = (item) => {
     return matchesSearch && matchesFilter;
   });
 
+  const sortedInstallments = [...filteredInstallments].sort((a, b) => {
+  const nameA = (a.description || '').toLowerCase();
+  const nameB = (b.description || '').toLowerCase();
+
+  const dateA = new Date(
+    `${String(a.nextDueDate || a.dueDate || '').slice(0, 10)}T00:00:00`
+  ).getTime();
+
+  const dateB = new Date(
+    `${String(b.nextDueDate || b.dueDate || '').slice(0, 10)}T00:00:00`
+  ).getTime();
+
+  if (sortOrder === 'az') {
+    return nameA.localeCompare(nameB);
+  }
+
+  if (sortOrder === 'za') {
+    return nameB.localeCompare(nameA);
+  }
+
+  if (sortOrder === 'oldest') {
+    return (Number.isNaN(dateA) ? Infinity : dateA) -
+      (Number.isNaN(dateB) ? Infinity : dateB);
+  }
+
+  if (sortOrder === 'newest') {
+    return (Number.isNaN(dateB) ? -Infinity : dateB) -
+      (Number.isNaN(dateA) ? -Infinity : dateA);
+  }
+
+  return 0;
+});
+
   // Summary calculations
-  const pendingTotal = installments
-    .filter((item) => item.status !== 'paid')
-    .reduce(
-      (total, item) =>
-        total +
-        Number(item.amountPerPayment || 0) *
-          Math.max(
-            0,
-            Number(item.totalPayments || 0) -
-              Number(item.paidPayments || 0)
-          ),
-      0
-    );
+  const toCents = (amount) =>
+  Math.round((Number(amount) + Number.EPSILON) * 100);
 
-  const paidTotal = installments
-    .reduce(
-      (total, item) =>
-        total +
-        Number(item.amountPerPayment || 0) *
-          Number(item.paidPayments || 0),
-      0
-    );
+const pendingTotal = installments.reduce((total, item) => {
+  if (item.status === 'paid') return total;
 
-  const currentMonthKey = new Intl.DateTimeFormat('en-CA', {
-    timeZone: 'Asia/Manila',
-    year: 'numeric',
-    month: '2-digit',
-  }).format(new Date());
+  const totalAmountCents = toCents(item.totalAmount || 0);
+  const amountPerPaymentCents = toCents(item.amountPerPayment || 0);
+  const paidPayments = Math.max(0, Number(item.paidPayments || 0));
 
-  const getNextScheduledDate = (dateString, frequency) => {
-    const [year, month, day] = dateString.split('-').map(Number);
-    const date = new Date(Date.UTC(year, month - 1, day));
+  const amountAlreadyPaidCents = Math.min(
+    totalAmountCents,
+    paidPayments * amountPerPaymentCents
+  );
 
-    if (frequency === 'weekly') {
-      date.setUTCDate(date.getUTCDate() + 7);
-    } else if (frequency === 'biweekly') {
-      date.setUTCDate(date.getUTCDate() + 14);
-    } else if (frequency === 'monthly') {
-      const nextMonth = new Date(Date.UTC(year, month, 1));
-      const lastDay = new Date(
-        Date.UTC(nextMonth.getUTCFullYear(), nextMonth.getUTCMonth() + 1, 0)
-      ).getUTCDate();
-      nextMonth.setUTCDate(Math.min(day, lastDay));
-      return nextMonth.toISOString().slice(0, 10);
-    } else {
-      return dateString;
+  return total + Math.max(
+    0,
+    totalAmountCents - amountAlreadyPaidCents
+  );
+}, 0) / 100;
+
+  const paidTotal = installments.reduce((total, item) => {
+  const totalAmountCents = toCents(item.totalAmount || 0);
+  const amountPerPaymentCents = toCents(item.amountPerPayment || 0);
+  const paidPayments = Math.max(0, Number(item.paidPayments || 0));
+
+  return total + Math.min(
+    totalAmountCents,
+    paidPayments * amountPerPaymentCents
+  );
+}, 0) / 100;
+  
+const currentMonthParts = new Intl.DateTimeFormat('en', {
+  timeZone: 'Asia/Manila',
+  year: 'numeric',
+  month: '2-digit',
+}).formatToParts(new Date());
+
+const currentMonthKey =
+  `${currentMonthParts.find((part) => part.type === 'year').value}-` +
+  `${currentMonthParts.find((part) => part.type === 'month').value}`;
+
+const getNextScheduledDate = (
+  dateString,
+  frequency,
+  anchorDay
+) => {
+  const [year, month, day] = dateString.split('-').map(Number);
+  const date = new Date(Date.UTC(year, month - 1, day));
+
+  if (frequency === 'weekly') {
+    date.setUTCDate(date.getUTCDate() + 7);
+  } else if (frequency === 'biweekly') {
+    date.setUTCDate(date.getUTCDate() + 14);
+  } else if (frequency === 'monthly') {
+    const nextMonth = new Date(Date.UTC(year, month, 1));
+
+    const lastDay = new Date(
+      Date.UTC(
+        nextMonth.getUTCFullYear(),
+        nextMonth.getUTCMonth() + 1,
+        0
+      )
+    ).getUTCDate();
+
+    nextMonth.setUTCDate(Math.min(anchorDay, lastDay));
+
+    return nextMonth.toISOString().slice(0, 10);
+  } else {
+    return dateString;
+  }
+
+  return date.toISOString().slice(0, 10);
+};
+
+const dueThisMonth = installments.reduce((total, item) => {
+  if (item.status === 'paid') return total;
+
+  const totalPayments = Number(item.totalPayments || 0);
+  const paidPayments = Math.max(0, Number(item.paidPayments || 0));
+  const remainingPayments = Math.max(0, totalPayments - paidPayments);
+
+  if (remainingPayments === 0) return total;
+
+  let dueDate = String(
+    item.nextDueDate || item.dueDate || ''
+  ).slice(0, 10);
+
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(dueDate)) return total;
+
+  const anchorDay = Number(dueDate.slice(8, 10));
+
+  const totalAmountCents = Math.round(
+    (Number(item.totalAmount || 0) + Number.EPSILON) * 100
+  );
+
+  const amountPerPaymentCents = Math.round(
+    (Number(item.amountPerPayment || 0) + Number.EPSILON) * 100
+  );
+
+  const finalPaymentCents =
+    totalAmountCents -
+    (totalPayments - 1) * amountPerPaymentCents;
+
+  let itemMonthlyTotalCents = 0;
+
+  for (let index = 0; index < remainingPayments; index++) {
+    const paymentAmountCents =
+      index === remainingPayments - 1
+        ? finalPaymentCents
+        : amountPerPaymentCents;
+
+    if (dueDate.slice(0, 7) === currentMonthKey) {
+      itemMonthlyTotalCents += paymentAmountCents;
     }
 
-    return date.toISOString().slice(0, 10);
-  };
-
-  const dueThisMonth = installments.reduce((total, item) => {
-    if (item.status === 'paid') return total;
-
-    const remainingPayments = Math.max(
-      0,
-      Number(item.totalPayments || 0) - Number(item.paidPayments || 0)
-    );
-    if (remainingPayments === 0) return total;
-
-    let dueDate = String(item.nextDueDate || item.dueDate || '').slice(0, 10);
-    if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(dueDate)) return total;
-
-    let itemMonthlyTotal = 0;
-    for (let index = 0; index < remainingPayments; index++) {
-      if (dueDate.slice(0, 7) === currentMonthKey) {
-        itemMonthlyTotal += Number(item.amountPerPayment || 0);
-      }
-      if (index < remainingPayments - 1) {
-        dueDate = getNextScheduledDate(dueDate, item.paymentFrequency);
-      }
+    if (index < remainingPayments - 1) {
+      dueDate = getNextScheduledDate(
+        dueDate,
+        item.paymentFrequency,
+        anchorDay
+      );
     }
+  }
 
-    return total + itemMonthlyTotal;
-  }, 0);
+  return total + itemMonthlyTotalCents;
+}, 0) / 100;
 
   return (
     <div className="installments-page">
@@ -695,7 +781,7 @@ const handleRecordPayment = (item) => {
           disabled={saving}
           aria-label="Close modal"
         >
-          ├ù
+          <X size={22} strokeWidth={2} />
         </button>
       </div>
 
@@ -755,7 +841,7 @@ const handleRecordPayment = (item) => {
               </label>
 
               <label>
-                Total Purchase Amount (Γé▒)
+                Total Purchase Amount (₱)
                 <input
                   type="number"
                   name="totalAmount"
@@ -774,7 +860,7 @@ const handleRecordPayment = (item) => {
 
               {editingId && (
                 <label>
-                  Amount Per Payment (Γé▒)
+                  Amount Per Payment (₱)
                   <input
                     type="number"
                     name="amountPerPayment"
@@ -861,7 +947,7 @@ const handleRecordPayment = (item) => {
                     aria-invalid={Boolean(fieldErrors.dueDate)}
                     required
                   />
-                  {showScheduleErrors && fieldErrors.dueDate && (
+                  {fieldErrors.dueDate && (
                     <span className="field-error">{fieldErrors.dueDate}</span>
                   )}
                 </label>
@@ -959,7 +1045,7 @@ const handleRecordPayment = (item) => {
             <div className="installment-schedule-summary">
               <div>
                 <span>Purchase</span>
-                <strong>{form.description || 'ΓÇö'}</strong>
+                <strong>{form.description || '—'}</strong>
               </div>
               <div>
                 <span>Total purchase</span>
@@ -972,7 +1058,7 @@ const handleRecordPayment = (item) => {
               <div>
                 <span>Schedule</span>
                 <strong>
-                  {form.totalPayments} payments ┬╖{' '}
+                  {form.totalPayments} payments ·{' '}
                   {form.paymentFrequency === 'biweekly'
                     ? 'Every two weeks'
                     : form.paymentFrequency[0].toUpperCase() +
@@ -1031,7 +1117,7 @@ const handleRecordPayment = (item) => {
               <button
                 type="button"
                 className="primary-button"
-                onClick={(event) => handleContinue(event)}
+                onClick={handleContinue}
                 disabled={saving}
               >
                 Continue
@@ -1057,10 +1143,10 @@ const handleRecordPayment = (item) => {
             </>
           )}
         </div>
-            </form>
-          </div>
-        </div>
-      )}
+      </form>
+    </div>
+  </div>
+)}
 
 
       <div className="installment-record-layout">
@@ -1068,14 +1154,18 @@ const handleRecordPayment = (item) => {
         <div className="installment-record-list">
           <h3>My Installments</h3>
 
-          <div className="module-toolbar">
+          {/* ROW 1: SEARCH */}
+          <div className="installment-search-toolbar">
             <input
               type="search"
               value={search}
               onChange={(event) => setSearch(event.target.value)}
               placeholder="Search installments..."
             />
+          </div>
 
+          {/* ROW 2: STATUS FILTER AND SORTING */}
+          <div className="installment-filter-toolbar">
             <CustomDropdown
               value={filter}
               options={[
@@ -1089,47 +1179,56 @@ const handleRecordPayment = (item) => {
                 setSelectedInstallmentId(null);
               }}
             />
+
+            <CustomDropdown
+              value={sortOrder}
+              options={[
+                { value: 'az', label: 'A–Z' },
+                { value: 'za', label: 'Z–A' },
+                { value: 'oldest', label: 'Oldest to Newest' },
+                { value: 'newest', label: 'Newest to Oldest' },
+              ]}
+              onChange={setSortOrder}
+            />
           </div>
 
+          <div className="installment-record-items">
+            {loading ? (
+              <p>Loading installments...</p>
+            ) : filteredInstallments.length > 0 ? (
+              sortedInstallments.map((item) => (
+                <button
+                  type="button"
+                  key={item.id}
+                  className={`installment-record-item ${
+                    selectedInstallmentId === item.id ? 'active' : ''
+                  }`}
+                  onClick={() => setSelectedInstallmentId(item.id)}
+                >
+                  <span>
+                    <strong>{item.description}</strong>
+                    <br />
+                    <small>{item.provider}</small>
+                  </span>
 
-<div className="installment-record-items">
-  {loading ? (
-    <p>Loading installments...</p>
-  ) : filteredInstallments.length > 0 ? (
-    filteredInstallments.map((item) => (
-      <button
-        type="button"
-        key={item.id}
-        className={`installment-record-item ${
-          selectedInstallmentId === item.id ? 'active' : ''
-        }`}
-        onClick={() => setSelectedInstallmentId(item.id)}
-      >
-        <span>
-          <strong>{item.description}</strong>
-          <br />
-          <small>{item.provider}</small>
-        </span>
-
-        <span
-          className={`status ${
-            item.status === 'paid'
-              ? 'paid'
-              : item.status === 'partially_paid'
-                ? 'partial'
-                : 'pending'
-          }`}
-        >
-          {getStatusLabel(item.status)}
-        </span>
-      </button>
-    ))
-  ) : (
-    <p className="empty-message">No installment records found.</p>
-  )}
-  </div>
-</div>
-
+                  <span
+                    className={`status ${
+                      item.status === 'paid'
+                        ? 'paid'
+                        : item.status === 'partially_paid'
+                          ? 'partial'
+                          : 'pending'
+                    }`}
+                  >
+                    {getStatusLabel(item.status)}
+                  </span>
+                </button>
+              ))
+            ) : (
+              <p className="empty-message">No installment records found.</p>
+            )}
+            </div>
+          </div>
 
         {/* RIGHT: SELECTED INSTALLMENT DETAILS */}
         <div className="installment-record-details">
@@ -1273,7 +1372,16 @@ const handleRecordPayment = (item) => {
             <div>
               <span>Payment Amount</span>
               <strong className="payment-confirm-amount">
-                {formatCurrency(pendingPayment.amountPerPayment)}
+                {formatCurrency(
+                  Number(pendingPayment.paidPayments || 0) + 1 ===
+                    Number(pendingPayment.totalPayments)
+                    ? (
+                        Math.round(Number(pendingPayment.totalAmount) * 100) -
+                        (Number(pendingPayment.totalPayments) - 1) *
+                          Math.round(Number(pendingPayment.amountPerPayment) * 100)
+                      ) / 100
+                    : Number(pendingPayment.amountPerPayment)
+                )}
               </strong>
             </div>
           </div>
@@ -1333,6 +1441,7 @@ const handleRecordPayment = (item) => {
         onCancel={() => setPendingDeleteId(null)}
       />
     )}
+    <Footer />
     </div>
   );
 }

@@ -1,8 +1,8 @@
-
 import { useEffect, useState } from 'react';
 import DatePicker from 'react-datepicker';
 import apiRequest from '../services/api';
 import CustomDropdown from '../components/CustomDropdown';
+import Footer from '../components/Footer';
 
 import ConfirmDialog from '../components/ConfirmDialog';
 
@@ -22,7 +22,7 @@ function Allowances() {
   const [originalForm, setOriginalForm] = useState(null);
   const [showNoChangesError, setShowNoChangesError] = useState(false);
   const [search, setSearch] = useState('');
-  const [sourceFilter, setSourceFilter] = useState('All');
+  const [sortOrder, setSortOrder] = useState('az');
   const [selectedAllowanceId, setSelectedAllowanceId] = useState(null);
 
   const selectedAllowance = allowances.find(
@@ -53,13 +53,13 @@ function Allowances() {
   }
 
   if (!form.dateReceived) {
-    errors.date = 'Please select the date received.';
+    errors.dateReceived = 'Please select the date received.';
   } else if (
     Number.isNaN(
       new Date(`${form.dateReceived}T00:00:00`).getTime()
     )
   ) {
-    errors.date = 'Please select a valid date.';
+    errors.dateReceived = 'Please select a valid date.';
   }
 
   setFieldErrors(errors);
@@ -134,6 +134,10 @@ const loadAllowances = async () => {
 
   const handleDateReceivedChange = (date) => {
     setShowNoChangesError(false);
+      setFieldErrors((previous) => ({
+        ...previous,
+        dateReceived: '',
+      }));
 
     if (!date) {
       setForm((previous) => ({
@@ -280,10 +284,35 @@ const filteredAllowances = allowances.filter((item) => {
       .toLowerCase()
       .includes(search.toLowerCase());
 
-  const matchesSource =
-    sourceFilter === 'All' || item.source === sourceFilter;
+  return matchesSearch;
+});
 
-  return matchesSearch && matchesSource;
+const sortedAllowances = [...filteredAllowances].sort((a, b) => {
+  const sourceA = (a.source || '').toLowerCase();
+  const sourceB = (b.source || '').toLowerCase();
+
+  const dateA = new Date(
+    `${String(a.dateReceived || '').slice(0, 10)}T00:00:00`
+  ).getTime();
+
+  const dateB = new Date(
+    `${String(b.dateReceived || '').slice(0, 10)}T00:00:00`
+  ).getTime();
+
+  if (sortOrder === 'az') return sourceA.localeCompare(sourceB);
+  if (sortOrder === 'za') return sourceB.localeCompare(sourceA);
+
+  if (sortOrder === 'oldest') {
+    return (Number.isNaN(dateA) ? Infinity : dateA) -
+      (Number.isNaN(dateB) ? Infinity : dateB);
+  }
+
+  if (sortOrder === 'newest') {
+    return (Number.isNaN(dateB) ? -Infinity : dateB) -
+      (Number.isNaN(dateA) ? -Infinity : dateA);
+  }
+
+  return 0;
 });
 
   return (
@@ -431,11 +460,11 @@ const filteredAllowances = allowances.filter((item) => {
                   className="duewise-datepicker"
                   calendarClassName="duewise-calendar"
                   showPopperArrow={false}
-                  ariaInvalid={Boolean(fieldErrors.date)}
+                  aria-invalid={Boolean(fieldErrors.dateReceived)}
                   required
                 />
-                {fieldErrors.date && (
-                  <span className="field-error">{fieldErrors.date}</span>
+                {fieldErrors.dateReceived && (
+                  <span className="field-error">{fieldErrors.dateReceived}</span>
                 )}
               </label>
 
@@ -489,24 +518,27 @@ const filteredAllowances = allowances.filter((item) => {
                 <div className="installment-record-list">
                   <h3>My Allowances</h3>
 
-                  <div className="module-toolbar">
+                  {/* ROW 1: SEARCH */}
+                <div className="installment-search-toolbar">
                   <input
                     type="search"
                     value={search}
                     onChange={(event) => setSearch(event.target.value)}
                     placeholder="Search allowance records..."
                   />
+                </div>
 
+                {/* ROW 2: SOURCE FILTER AND SORTING */}
+                <div className="installment-filter-toolbar">
                   <CustomDropdown
-                    value={sourceFilter}
+                    value={sortOrder}
                     options={[
-                      { value: 'All', label: 'All Sources' },
-                      ...allowanceSources.map((source) => ({
-                        value: source,
-                        label: source,
-                      })),
+                      { value: 'az', label: 'A–Z' },
+                      { value: 'za', label: 'Z–A' },
+                      { value: 'oldest', label: 'Oldest to Newest' },
+                      { value: 'newest', label: 'Newest to Oldest' },
                     ]}
-                    onChange={setSourceFilter}
+                    onChange={setSortOrder}
                   />
                 </div>
 
@@ -514,7 +546,7 @@ const filteredAllowances = allowances.filter((item) => {
                   {loading ? (
                     <p>Loading allowance records...</p>
                   ) : filteredAllowances.length > 0 ? (
-                    filteredAllowances.map((item) => (
+                    sortedAllowances.map((item) => (
 
                   <button
                     type="button"
@@ -613,7 +645,7 @@ const filteredAllowances = allowances.filter((item) => {
           loading={saving}
         />
       )}
-      {pendingDeleteId && (
+            {pendingDeleteId && (
         <ConfirmDialog
           title="Delete Allowance?"
           message="Are you sure you want to delete this allowance record? This action cannot be undone."
@@ -622,8 +654,11 @@ const filteredAllowances = allowances.filter((item) => {
           onCancel={() => setPendingDeleteId(null)}
         />
       )}
+
+      <Footer />
     </div>
   );
+  
 }
 
 export default Allowances;

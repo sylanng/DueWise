@@ -12,6 +12,8 @@ const {
   updateInstallment,
   recordPayment,
   deleteInstallment,
+  previewTestInstallments,
+  cleanupTestInstallments,
 } = require('../controllers/installmentController');
 
 // Protect every installment route
@@ -25,6 +27,15 @@ router.post('/', createInstallment);
 
 // POST: Create an installment from a Wishlist item
 router.post('/from-wishlist', createInstallmentFromWishlist);
+
+// POST: Preview selected test installments before cleanup
+router.post(
+  '/cleanup-test-data/preview',
+  previewTestInstallments
+);
+
+// POST: Clean up explicitly selected test installments
+router.post('/cleanup-test-data', cleanupTestInstallments);
 
 // GET: Retrieve one installment
 router.get('/:id', getInstallmentById);

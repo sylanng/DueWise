@@ -7,6 +7,7 @@ import {
   History,
 } from 'lucide-react';
 import apiRequest from '../services/api';
+import Footer from '../components/Footer';
 
 const filters = ['All', 'Installments', 'Allowances', 'Expenses'];
 const statusFilters = ['All Statuses', 'Paid', 'Pending', 'Overdue'];
@@ -17,6 +18,7 @@ function Transactions() {
   const [activeFilter, setActiveFilter] = useState('All');
   const [activeStatus, setActiveStatus] = useState('All Statuses');
   const [searchTerm, setSearchTerm] = useState('');
+  const [sortOrder, setSortOrder] = useState('az');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
@@ -181,6 +183,42 @@ function Transactions() {
     });
     }, [transactions, activeFilter, activeStatus, searchTerm]);
 
+    const sortedTransactions = useMemo(() => {
+  const sorted = [...filteredTransactions];
+
+  return sorted.sort((a, b) => {
+    if (sortOrder === 'az') {
+      return (a.description || '').localeCompare(
+        b.description || ''
+      );
+    }
+
+    if (sortOrder === 'za') {
+      return (b.description || '').localeCompare(
+        a.description || ''
+      );
+    }
+
+    const dateA = new Date(
+      a.activityDate || a.dueDate || 0
+    ).getTime();
+
+    const dateB = new Date(
+      b.activityDate || b.dueDate || 0
+    ).getTime();
+
+    if (sortOrder === 'oldest') {
+      return dateA - dateB;
+    }
+
+    if (sortOrder === 'newest') {
+      return dateB - dateA;
+    }
+
+    return 0;
+  });
+}, [filteredTransactions, sortOrder]);
+
   const totalPaid = transactions
     .filter(
         (item) =>
@@ -315,14 +353,23 @@ function Transactions() {
         </div>
         )}
 
-        <div className="transaction-search">
-          <Search size={18} />
+        <div className="transaction-toolbar">
           <input
             type="search"
             placeholder="Search transactions..."
             value={searchTerm}
             onChange={(event) => setSearchTerm(event.target.value)}
           />
+
+          <select
+            value={sortOrder}
+            onChange={(event) => setSortOrder(event.target.value)}
+          >
+            <option value="az">A–Z</option>
+            <option value="za">Z–A</option>
+            <option value="oldest">Oldest to Newest</option>
+            <option value="newest">Newest to Oldest</option>
+          </select>
         </div>
 
         
@@ -335,7 +382,7 @@ function Transactions() {
       {loading ? (
         <p>Loading transactions...</p>
       ) : !error && filteredTransactions.length > 0 ? (
-        filteredTransactions.map((item) => (
+        sortedTransactions.map((item) => (
           <button
             type="button"
             key={item.id}
@@ -508,6 +555,7 @@ function Transactions() {
 </div>
 
       </section>
+      <Footer />
     </div>
   );
 }

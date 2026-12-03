@@ -31,3 +31,22 @@ desktop.ini
 
 # Coverage
 coverage/
+
+# Private backups
+backups/
+server/backups/
+
+# Additional environment and credential files
+*.pem
+*.key
+
+# Local development resources
+.agents/
+skills-lock.json
+dashboard-code.txt
+
+# Local testing and cleanup scripts
+server/scripts/
+
+# Backup source files
+server/src/services/*.backup.js

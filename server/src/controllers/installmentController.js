@@ -501,6 +501,109 @@ const deleteInstallment = async (req, res) => {
   }
 };
 
+// PREVIEW: Review selected test records before deletion
+const previewTestInstallments = async (req, res) => {
+  try {
+    const { installmentIds } = req.body || {};
+
+    if (
+      !Array.isArray(installmentIds) ||
+      installmentIds.length === 0 ||
+      installmentIds.length > 20
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: 'Provide between 1 and 20 installment IDs.',
+      });
+    }
+
+    const preview =
+      await installmentService.previewTestInstallmentCleanup(
+        req.user.uid,
+        installmentIds
+      );
+
+    return res.status(200).json({
+      success: true,
+      message: 'Cleanup preview generated. No records were changed.',
+      data: preview,
+    });
+  } catch (error) {
+    console.error('Test installment preview error:', error);
+
+    return res.status(500).json({
+      success: false,
+      message: 'Failed to generate cleanup preview.',
+    });
+  }
+};
+
+// CLEANUP: Remove explicitly selected test installments
+
+const cleanupTestInstallments = async (req, res) => {
+  try {
+    const { installmentIds, confirmation } = req.body || {};
+
+    if (confirmation !== 'DELETE TEST INSTALLMENTS') {
+      return res.status(400).json({
+        success: false,
+        message: 'Explicit cleanup confirmation is required.',
+      });
+    }
+
+    if (
+      !Array.isArray(installmentIds) ||
+      installmentIds.length !== 9
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: 'Exactly 9 installment IDs must be provided.',
+      });
+    }
+
+    const result =
+      await installmentService.cleanupTestInstallments(
+        req.user.uid,
+        installmentIds,
+        confirmation
+      );
+
+    return res.status(200).json({
+      success: true,
+      message: 'Selected test records cleaned up successfully.',
+      data: result,
+    });
+  } catch (error) {
+    if (
+      error.code === 'CLEANUP_CONFIRMATION_REQUIRED' ||
+      error.code === 'CLEANUP_EXPECTED_NINE_IDS' ||
+      error.code === 'CLEANUP_INVALID_IDS'
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: error.message,
+      });
+    }
+
+    if (
+      error.code === 'CLEANUP_INSTALLMENT_NOT_FOUND' ||
+      error.code === 'CLEANUP_WRITE_LIMIT'
+    ) {
+      return res.status(409).json({
+        success: false,
+        message: error.message,
+      });
+    }
+
+    console.error('Test installment cleanup error:', error);
+
+    return res.status(500).json({
+      success: false,
+      message: 'Failed to clean up selected test records.',
+    });
+  }
+};
+
 module.exports = {
   createInstallment,
   createInstallmentFromWishlist,
@@ -509,4 +612,6 @@ module.exports = {
   updateInstallment,
   recordPayment,
   deleteInstallment,
+  previewTestInstallments,
+  cleanupTestInstallments,
 };

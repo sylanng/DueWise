@@ -7,7 +7,7 @@ const MAX_RETRY_ATTEMPTS = 3;
 
 const TIME_ZONE = 'Asia/Manila';
 const REMINDER_DAYS = [5, 1, 0, -1, -2, -3, -4, -5];
-const RETRY_AFTER_MINUTES = 15;
+const RETRY_AFTER_MINUTES = 24 * 60;
 
 // Philippine date in YYYY-MM-DD format
 const getToday = () =>
@@ -133,8 +133,8 @@ const processReminder = async ({
     const overdueDays = Math.abs(daysUntilDue);
 
     const installmentName =
-      installment.provider ||
       installment.description ||
+      installment.provider ||
       'Your installment';
 
     const title = isOverdue
@@ -281,6 +281,7 @@ const checkInstallmentReminders = async () => {
 
     let pageToken;
     let totalUsersProcessed = 0;
+    let totalErrors = 0;
 
     do {
       const result = await auth.listUsers(1000, pageToken);
@@ -374,6 +375,8 @@ const checkInstallmentReminders = async () => {
             });
           }
         } catch (userError) {
+          totalErrors++;
+
           console.error(
             `Reminder processing failed for user ${uid}:`,
             userError.message
@@ -385,22 +388,52 @@ const checkInstallmentReminders = async () => {
     } while (pageToken);
 
     console.log(`Total Firebase Auth users processed: ${totalUsersProcessed}`);
-    console.log('DueWise reminder check completed.');
+    console.log(`Total user processing errors: ${totalErrors}`);
+
+    if (totalErrors > 0) {
+      throw new Error(
+        `Reminder check completed with ${totalErrors} user processing error(s).`
+      );
+    }
+
+    console.log('DueWise reminder check completed successfully.');
   } catch (error) {
     console.error('Reminder scheduler error:', error);
+    throw error;
   }
 };
 
-// Run every day at 8:00 AM Philippine time
+// Run once daily at 8:00 AM Philippine time
 const startReminderScheduler = () => {
   cron.schedule(
-    '*/15 * * * *',
-    checkInstallmentReminders,
+    '0 8 * * *',
+    async () => {
+      const startedAt = new Date();
+
+      console.log(
+        `[DueWise Scheduler] Reminder check started at ${startedAt.toLocaleString('en-PH', {
+          timeZone: TIME_ZONE,
+        })}`
+      );
+
+      try {
+        await checkInstallmentReminders();
+
+        console.log(
+          '[DueWise Scheduler] Reminder check finished.'
+        );
+      } catch (error) {
+        console.error(
+          '[DueWise Scheduler] Reminder check failed:',
+          error
+        );
+      }
+    },
     { timezone: TIME_ZONE }
   );
 
   console.log(
-    'DueWise reminder scheduler started (8:00 AM Philippine time).'
+    'DueWise reminder scheduler started (daily at 8:00 AM Philippine time).'
   );
 };
 

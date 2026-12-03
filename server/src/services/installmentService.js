@@ -365,11 +365,16 @@ const createInstallment = async (uid, installmentData) => {
     };
 
   // DELETE: Remove an installment
-  const deleteInstallment = async (uid, installmentId) => {
-    const documentRef = getInstallmentCollection(uid)
-      .doc(installmentId);
+  
+const deleteInstallment = async (uid, installmentId) => {
+  const userRef = db.collection('users').doc(uid);
 
-    const document = await documentRef.get();
+  const documentRef = userRef
+    .collection('installments')
+    .doc(installmentId);
+
+  return db.runTransaction(async (transaction) => {
+    const document = await transaction.get(documentRef);
 
     if (!document.exists) {
       return false;
@@ -377,7 +382,7 @@ const createInstallment = async (uid, installmentData) => {
 
     const currentData = document.data();
 
-    // Prevent deletion once any payment has been recorded
+    // Prevent deletion once any payment has been recorded.
     if (
       Number(currentData.paidPayments || 0) > 0 ||
       currentData.status === 'partially_paid' ||
@@ -390,10 +395,341 @@ const createInstallment = async (uid, installmentData) => {
       throw error;
     }
 
-    await documentRef.delete();
+    // Find the linked Wishlist item, if this installment came from Wishlist.
+    const wishlistRef = currentData.wishlistItemId
+      ? userRef
+          .collection('wishlist')
+          .doc(currentData.wishlistItemId)
+      : null;
+
+    const wishlistDocument = wishlistRef
+      ? await transaction.get(wishlistRef)
+      : null;
+
+    // Delete the installment.
+    transaction.delete(documentRef);
+
+    // Restore Wishlist only if it still links to this installment.
+    if (
+      wishlistRef &&
+      wishlistDocument?.exists &&
+      wishlistDocument.data().installmentId === installmentId
+    ) {
+      transaction.update(wishlistRef, {
+        installmentId: FieldValue.delete(),
+        status: 'Planning',
+        updatedAt: FieldValue.serverTimestamp(),
+      });
+    }
 
     return true;
+  });
+};
+
+// PREVIEW: Inspect selected installments before cleanup
+const previewTestInstallmentCleanup = async (uid, installmentIds) => {
+  if (
+    !Array.isArray(installmentIds) ||
+    installmentIds.length === 0 ||
+    installmentIds.length > 20
+  ) {
+    throw new Error('Provide between 1 and 20 installment IDs.');
+  }
+
+  const uniqueIds = [...new Set(installmentIds)];
+
+  if (
+    uniqueIds.some(
+      (id) => typeof id !== 'string' || !id.trim()
+    )
+  ) {
+    throw new Error('Invalid installment ID.');
+  }
+
+  const userRef = db.collection('users').doc(uid);
+  const installmentsRef = userRef.collection('installments');
+  const transactionsRef = userRef.collection('transactions');
+  const notificationsRef = userRef.collection('notifications');
+  const wishlistRef = userRef.collection('wishlist');
+
+  const items = await Promise.all(
+    uniqueIds.map(async (id) => {
+      const installmentDoc = await installmentsRef.doc(id).get();
+
+      if (!installmentDoc.exists) {
+        return {
+          installmentId: id,
+          found: false,
+        };
+      }
+
+      const data = installmentDoc.data();
+
+      const [transactionSnapshot, notificationSnapshot, wishlistDoc] =
+        await Promise.all([
+          transactionsRef.where('installmentId', '==', id).get(),
+          notificationsRef.where('installmentId', '==', id).get(),
+          data.wishlistItemId
+            ? wishlistRef.doc(data.wishlistItemId).get()
+            : Promise.resolve(null),
+        ]);
+
+      const paidPayments = Number(data.paidPayments || 0);
+
+      return {
+        installmentId: id,
+        found: true,
+        description: data.description || 'Unnamed installment',
+        provider: data.provider || 'Unknown provider',
+        totalAmount: Number(data.totalAmount || 0),
+        totalPayments: Number(data.totalPayments || 0),
+        paidPayments,
+        status: data.status || 'unpaid',
+        hasRecordedPayments:
+          paidPayments > 0 ||
+          data.status === 'partially_paid' ||
+          data.status === 'paid',
+        linkedWishlist: wishlistDoc?.exists
+          ? {
+              id: wishlistDoc.id,
+              name:
+                wishlistDoc.data().name ||
+                wishlistDoc.data().productName ||
+                'Unnamed Wishlist item',
+              status: wishlistDoc.data().status || 'Unknown',
+              currentlyLinked:
+                wishlistDoc.data().installmentId === id,
+            }
+          : null,
+        linkedTransactions: transactionSnapshot.size,
+        linkedNotifications: notificationSnapshot.size,
+      };
+    })
+  );
+
+  const existingItems = items.filter((item) => item.found);
+
+  return {
+    items,
+    summary: {
+      selectedInstallments: uniqueIds.length,
+      foundInstallments: existingItems.length,
+      missingInstallments: items.length - existingItems.length,
+      installmentsWithPayments: existingItems.filter(
+        (item) => item.hasRecordedPayments
+      ).length,
+      linkedTransactions: existingItems.reduce(
+        (total, item) => total + item.linkedTransactions,
+        0
+      ),
+      linkedNotifications: existingItems.reduce(
+        (total, item) => total + item.linkedNotifications,
+        0
+      ),
+      linkedWishlistItems: existingItems.filter(
+        (item) => item.linkedWishlist?.currentlyLinked
+      ).length,
+    },
   };
+};
+
+
+// CLEANUP: Remove exactly nine explicitly selected test installments
+const cleanupTestInstallments = async (
+  uid,
+  installmentIds,
+  confirmation
+) => {
+  const requiredConfirmation = 'DELETE TEST INSTALLMENTS';
+
+  if (confirmation !== requiredConfirmation) {
+    const error = new Error('Explicit cleanup confirmation is required.');
+    error.code = 'CLEANUP_CONFIRMATION_REQUIRED';
+    throw error;
+  }
+
+  if (!Array.isArray(installmentIds) || installmentIds.length !== 9) {
+    const error = new Error(
+      'Exactly 9 installment IDs must be provided.'
+    );
+    error.code = 'CLEANUP_EXPECTED_NINE_IDS';
+    throw error;
+  }
+
+  const uniqueIds = [...new Set(installmentIds)];
+
+  if (
+    uniqueIds.length !== 9 ||
+    uniqueIds.some(
+      (id) => typeof id !== 'string' || !id.trim()
+    )
+  ) {
+    const error = new Error(
+      'Provide 9 unique, valid installment IDs.'
+    );
+    error.code = 'CLEANUP_INVALID_IDS';
+    throw error;
+  }
+
+  const userRef = db.collection('users').doc(uid);
+  const installmentsRef = userRef.collection('installments');
+  const transactionsRef = userRef.collection('transactions');
+  const notificationsRef = userRef.collection('notifications');
+  const wishlistRef = userRef.collection('wishlist');
+
+  return db.runTransaction(async (transaction) => {
+    // READ PHASE: Read all selected installments first.
+    const installmentSnapshots = await Promise.all(
+      uniqueIds.map((id) =>
+        transaction.get(installmentsRef.doc(id))
+      )
+    );
+
+    const missingInstallments = installmentSnapshots.filter(
+      (snapshot) => !snapshot.exists
+    );
+
+    if (missingInstallments.length > 0) {
+      const error = new Error(
+        'Cleanup stopped: one or more selected installments no longer exist.'
+      );
+      error.code = 'CLEANUP_INSTALLMENT_NOT_FOUND';
+      error.installmentIds = missingInstallments.map(
+        (snapshot) => snapshot.id
+      );
+      throw error;
+    }
+
+    // Payment history is allowed ONLY in this explicitly confirmed
+    // test-data cleanup. Normal installment deletion remains protected.
+    const existingInstallments = installmentSnapshots;
+
+    // Read linked transactions and notifications.
+    const transactionSnapshots = await Promise.all(
+      uniqueIds.map((id) =>
+        transaction.get(
+          transactionsRef.where('installmentId', '==', id)
+        )
+      )
+    );
+
+    const notificationSnapshots = await Promise.all(
+      uniqueIds.map((id) =>
+        transaction.get(
+          notificationsRef.where('installmentId', '==', id)
+        )
+      )
+    );
+
+    // Collect unique Wishlist IDs so each Wishlist document is read once.
+    const wishlistIds = [
+      ...new Set(
+        existingInstallments
+          .map((snapshot) => snapshot.data().wishlistItemId)
+          .filter(
+            (id) => typeof id === 'string' && id.trim()
+          )
+      ),
+    ];
+
+    const wishlistSnapshots = await Promise.all(
+      wishlistIds.map((id) =>
+        transaction.get(wishlistRef.doc(id))
+      )
+    );
+
+    // Count all planned writes before changing anything.
+    const wishlistUpdates = wishlistSnapshots.filter(
+      (snapshot) => {
+        if (!snapshot.exists) return false;
+
+        const wishlistData = snapshot.data();
+
+        return (
+          uniqueIds.includes(wishlistData.installmentId)
+        );
+      }
+    ).length;
+
+    const transactionCount = transactionSnapshots.reduce(
+      (total, snapshot) => total + snapshot.size,
+      0
+    );
+
+    const notificationCount = notificationSnapshots.reduce(
+      (total, snapshot) => total + snapshot.size,
+      0
+    );
+
+    const totalWrites =
+      existingInstallments.length +
+      wishlistUpdates +
+      transactionCount +
+      notificationCount;
+
+    if (totalWrites > 450) {
+      const error = new Error(
+        'Cleanup blocked: too many related records. Split the cleanup into smaller batches.'
+      );
+      error.code = 'CLEANUP_WRITE_LIMIT';
+      throw error;
+    }
+
+    // WRITE PHASE: All reads are complete.
+    existingInstallments.forEach((snapshot) => {
+      transaction.delete(snapshot.ref);
+    });
+
+    // Preserve every Wishlist document.
+    // Remove only links to the selected installments.
+    wishlistSnapshots.forEach((snapshot) => {
+      if (!snapshot.exists) return;
+
+      const wishlistData = snapshot.data();
+
+      if (!uniqueIds.includes(wishlistData.installmentId)) {
+        return;
+      }
+
+      const updates = {
+        installmentId: FieldValue.delete(),
+        updatedAt: FieldValue.serverTimestamp(),
+      };
+
+      // Reset only items that were waiting in installments.
+      // Purchased and other statuses remain unchanged.
+      if (wishlistData.status === 'Added to Installments') {
+        updates.status = 'Planning';
+      }
+
+      transaction.update(snapshot.ref, updates);
+    });
+
+    // Delete only transactions linked to the selected installments.
+    transactionSnapshots.forEach((snapshot) => {
+      snapshot.docs.forEach((document) => {
+        transaction.delete(document.ref);
+      });
+    });
+
+    // Delete only notifications linked to the selected installments.
+    notificationSnapshots.forEach((snapshot) => {
+      snapshot.docs.forEach((document) => {
+        transaction.delete(document.ref);
+      });
+    });
+
+    return {
+      deletedInstallments: existingInstallments.length,
+      deletedTransactions: transactionCount,
+      deletedNotifications: notificationCount,
+      preservedWishlistItems: wishlistSnapshots.filter(
+        (snapshot) => snapshot.exists
+      ).length,
+      updatedWishlistItems: wishlistUpdates,
+    };
+  });
+};
 
   module.exports = {
     createInstallment,
@@ -403,4 +739,6 @@ const createInstallment = async (uid, installmentData) => {
     updateInstallment,
     recordInstallmentPayment,
     deleteInstallment,
+    previewTestInstallmentCleanup,
+    cleanupTestInstallments,
   };

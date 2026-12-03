@@ -1,6 +1,7 @@
 
 import { useEffect, useState } from 'react';
 import apiRequest from '../services/api';
+import Footer from '../components/Footer';
 
 function Dashboard({ user, onNavigate }) {
   const [projection, setProjection] = useState(null);
@@ -28,30 +29,26 @@ function Dashboard({ user, onNavigate }) {
     try {
         setDashboardLoading(true);
         setDashboardError('');
+        
+        const dashboardResponse = await apiRequest('/api/dashboard');
 
-        const [
-          projectionResponse,
-          installmentResponse,
-          transactionResponse,
-          expenseResponse,
-          allowanceResponse,
-        ] = await Promise.all([
-          apiRequest('/api/projection'),
-          apiRequest('/api/installments'),
-          apiRequest('/api/transactions'),
-          apiRequest('/api/expenses'),
-          apiRequest('/api/allowances'),
-        ]);
-
-        if (!projectionResponse.data) {
-        throw new Error('Financial projection data is unavailable.');
+        if (!dashboardResponse.success || !dashboardResponse.data?.projection) {
+          throw new Error('Dashboard data is unavailable.');
         }
 
-        setProjection(projectionResponse.data);
-        setInstallments(installmentResponse.data || []);
-        setTransactions(transactionResponse.data || []);
-        setExpenses(expenseResponse.data || []);
-        setAllowanceRecords(allowanceResponse.data || []);
+        const {
+          projection,
+          installments,
+          transactions,
+          expenses,
+          allowances,
+        } = dashboardResponse.data;
+
+        setProjection(projection);
+        setInstallments(installments || []);
+        setTransactions(transactions || []);
+        setExpenses(expenses || []);
+        setAllowanceRecords(allowances || []);
     } catch (error) {
         setDashboardError(
         error.message || 'Unable to load dashboard information.'
@@ -95,6 +92,8 @@ function Dashboard({ user, onNavigate }) {
 
     const reserveLimit = Number(summary?.reserveLimit || 0);
 
+    // Payment Reconciliation Alerts
+    const reconciliationIssues = projection?.reconciliationIssues || [];
 
     // Smart Repayment Alerts
     const repaymentAlerts = (projection?.projectionTimeline || [])
@@ -620,14 +619,14 @@ const calendarEvents = (() => {
                 <span>Opening Balance</span>
                 <strong
                   className={
-                    projectedBalance < 0
+                    openingBalance < 0
                       ? 'balance-text-danger'
-                      : projectedBalance < reserveLimit
+                      : openingBalance < reserveLimit
                         ? 'balance-text-warning'
                         : 'balance-text-success'
                   }
                 >
-                  {formatCurrency(projectedBalance)}
+                  {formatCurrency(openingBalance)}
                 </strong>
               </div>
 
@@ -890,16 +889,49 @@ const calendarEvents = (() => {
         )}
         </section>
         {/* Smart Repayment Alerts beside Payment Calendar */}
-        {repaymentAlerts.length > 0 && (
-          <section className="content-card repayment-alert-card dashboard-side-alerts">
-            <div className="repayment-alert-heading">
-              <div>
-                <h3>Repayment Alerts</h3>
-                <p>Repayments that may affect your budget.</p>
-              </div>
-              <span className="repayment-alert-icon">!</span>
+        <section className="content-card repayment-alert-card dashboard-side-alerts">
+          <div className="repayment-alert-heading">
+            <div>
+              <h3>Repayment Alerts</h3>
+              <p>Repayments that may affect your budget.</p>
             </div>
+            <span className="repayment-alert-icon">!</span>
+          </div>
 
+          {reconciliationIssues.length > 0 && (
+            <div className="reconciliation-issues" role="alert">
+              <div className="reconciliation-issues-heading">
+                <strong>Payment Records Need Review</strong>
+                <span>
+                  {reconciliationIssues.length} installment
+                  {reconciliationIssues.length !== 1 ? 's' : ''} need reconciliation.
+                </span>
+              </div>
+
+              {reconciliationIssues.map((issue) => (
+                <div
+                  className="reconciliation-issue-item"
+                  key={issue.installmentId}
+                >
+                  <strong>{issue.description || 'BNPL Payment'}</strong>
+
+                  <p>{issue.message}</p>
+
+                  <small>
+                    Payments marked paid: {issue.recordedPaidPayments}
+                    {' · '}
+                    Confirmed transactions: {issue.confirmedTransactionCount}
+                  </small>
+                </div>
+              ))}
+            </div>
+          )}
+
+          {dashboardLoading ? (
+            <p className="empty-message">
+              Checking repayment conditions...
+            </p>
+          ) : repaymentAlerts.length > 0 ? (
             <div className="repayment-alert-list">
               {repaymentAlerts.map((alert, index) => (
                 <div
@@ -913,7 +945,9 @@ const calendarEvents = (() => {
                         : 'Low Remaining Budget'}
                     </strong>
 
-                    <span>{alert.description} — {alert.provider}</span>
+                    <span>
+                      {alert.description} — {alert.provider}
+                    </span>
 
                     <span>
                       Due: {new Intl.DateTimeFormat('en-PH', {
@@ -927,8 +961,7 @@ const calendarEvents = (() => {
                     <strong>{formatCurrency(alert.paymentAmount)}</strong>
 
                     <span>
-                      Projected balance before payment:
-                      {' '}
+                      Projected balance before payment:{' '}
                       {formatCurrency(alert.projectedBalanceBefore)}
                     </span>
 
@@ -947,15 +980,37 @@ const calendarEvents = (() => {
                 </div>
               ))}
             </div>
-          </section>
-        )}
+          ) : reconciliationIssues.length === 0 ? (
+            <div className="repayment-no-warning">
+              <div
+                className="repayment-no-warning-icon"
+                aria-hidden="true"
+              >
+                ✓
+              </div>
+
+              <span className="repayment-status-label">
+                ALL CLEAR
+              </span>
+
+              <strong>You're financially on track!</strong>
+
+              <p>
+                No repayments currently require your attention
+                based on your financial projection.
+              </p>
+
+              <div className="repayment-no-warning-footer">
+                <span className="repayment-check-dot" />
+                No active repayment alerts
+              </div>
+            </div>
+            ) : null}
+        </section>
         </div>
       </>
     )}
-
-      <footer className="footer">
-        DueWise · BNPL Payment Projection System
-      </footer>
+      <Footer />
     </>
   );
 }
