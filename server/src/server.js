@@ -132,8 +132,8 @@ app.use((err, req, res, next) => {
 });
 
 // Start server and reminder scheduler
-app.listen(PORT, () => {
-  console.log(`BNPL Backend running at http://localhost:${PORT}`);
+app.listen(PORT, '0.0.0.0', () => {
+  console.log(`BNPL Backend running on port ${PORT}`);
 
   startReminderScheduler();
 });
