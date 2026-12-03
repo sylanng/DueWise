@@ -21,8 +21,14 @@ const wishlistRoutes = require('./routes/wishlistRoutes');
 const dashboardRoutes = require('./routes/dashboardRoutes');
 
 // Middleware
+const allowedOrigins = [
+  'http://localhost:5173',
+  'https://bnpl-payment-projection.web.app',
+  'https://bnpl-payment-projection.firebaseapp.com',
+];
+
 app.use(cors({
-  origin: ['http://localhost:5173'],
+  origin: allowedOrigins,
 }));
 
 app.use(express.json());
